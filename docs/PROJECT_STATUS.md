@@ -37,4 +37,4 @@
 
 **Next independent action:** run browser smoke in an unrestricted local browser, complete isolated backup restore drill and verify live provider tests with authorized test accounts. Do not deploy before release gate.
 
-**2026-11-18 local evidence:** 30 automated tests passed; Chromium smoke attempted but blocked by runtime `ERR_BLOCKED_BY_ADMINISTRATOR`; static JS/Python checks passed; shared global `pip check` found unrelated moviepy/Pillow conflict. See `TEST_EVIDENCE.md`.
+**2026-11-18 local evidence:** 30 automated tests passed; live loopback Uvicorn HTTP smoke succeeded; Chromium smoke attempted but blocked by runtime `ERR_BLOCKED_BY_ADMINISTRATOR`; static JS/Python checks passed; shared global `pip check` found unrelated moviepy/Pillow conflict. See `TEST_EVIDENCE.md`.

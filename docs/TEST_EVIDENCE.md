@@ -23,5 +23,7 @@ Recorded by the coding assistant, 2026-11-18 HST. No live customer messages, ema
 | E-014 | Environment | `python -m pip check` | FAIL: unrelated global `moviepy 2.2.1` vs `pillow 12.3.0` conflict; TanDM dependency isolation not independently proved | Shared tooling environment | FAIL: environment hygiene |
 | E-018 | REQ-014/Operations | `python -m pytest -q` + subprocess `python -m tandm.backup --source ... --destination ...` then `--verify` | 30 passed; new backup tests verify source copy, 0600 POSIX mode, integrity, refusal to overwrite, invalid input and CLI exit codes | Python 3.13.5, temporary SQLite | PASS — isolated automated, no production restore |
 
+| E-019 | Local server smoke | Started `python -m uvicorn tandm.app:app` with temporary SQLite and disabled integrations, probed HTTP endpoints via `urllib.request` | PASS: `/health` 200, `/` 200 + CSP, `/api/me` 401, `/auth/google` 503 with no credentials; process terminated cleanly | Python 3.13.5 / loopback, real Uvicorn process | PASS: local process, not external browser |
+
 Tests using synthetic data and mock service transports are *not* proof of production integration or full user-journey acceptance. Evidence paths: `tests/test_app.py`, `tests/test_workflows.py`, `tests/browser_smoke.py`, `tests/test_backup.py`. All source-file-only claims are limited to what was actually inspected and executed.
 
