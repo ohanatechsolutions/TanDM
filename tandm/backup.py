@@ -6,6 +6,7 @@ application data. Run under the operating-system identity owning the service DB.
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import os
 import sqlite3
 import stat
@@ -18,7 +19,7 @@ def verify_backup(path: str | Path) -> None:
     database = Path(path).expanduser().absolute()
     if not database.is_file() or database.is_symlink():
         raise ValueError("Backup must be an existing regular file, not a symbolic link")
-    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=10) as db:
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=10)) as db:
         check = db.execute("PRAGMA integrity_check").fetchone()
         if not check or check[0] != "ok":
             raise ValueError("SQLite backup failed integrity_check")
@@ -54,8 +55,8 @@ def create_backup(source: str | Path, destination: str | Path) -> Path:
         os.fchmod(fd, stat.S_IRUSR | stat.S_IWUSR) if hasattr(os, "fchmod") else None
         os.close(fd)
         fd = -1
-        with sqlite3.connect(src.as_uri() + "?mode=ro", uri=True, timeout=10) as live:
-            with sqlite3.connect(tmp, timeout=10) as backup:
+        with closing(sqlite3.connect(src.as_uri() + "?mode=ro", uri=True, timeout=10)) as live:
+            with closing(sqlite3.connect(tmp, timeout=10)) as backup:
                 live.backup(backup, pages=256, sleep=0.1)
         verify_backup(tmp)
         # Exclusive publication: unlike os.replace, this never clobbers an existing backup.

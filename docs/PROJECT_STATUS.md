@@ -45,3 +45,5 @@
 - Windows prerelease packaging is now **applicable** (previous desktop-installer N/A is superseded). Native Windows installer remains **N/A for this prerelease** because the owner requests a downloadable `.exe` executable, not specifically MSI installation.
 - No CI failures existed at audit time; CI/workflow configuration did not exist, so the new Windows workflow creates the first required CI gate.
 - The Windows executable is a localhost-only server wrapper; it does not fulfill the remote/phone hosted requirement. Production SaaS release remains NO-GO pending live providers, HTTPS, tenant review, security, browser accessibility and UAT.
+
+**Windows CI defect remediation (2026-11-18):** Initial PR run `44388350586` exposed unclosed SQLite connections in backup and browser test; async pytest dependencies were incomplete. Connection cleanup and `pytest-asyncio` pin added; Windows CI script now explicitly propagates each command's exit code. **NOT VERIFIED** on Windows until a new run passes.

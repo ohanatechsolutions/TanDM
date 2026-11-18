@@ -6,6 +6,7 @@ Install optional `requirements-browser.txt` and `playwright install chromium` fi
 from __future__ import annotations
 
 import os
+from contextlib import closing
 import shutil
 import socket
 import subprocess
@@ -33,7 +34,7 @@ def main() -> None:
                           META_PAGE_ID='demo-page', META_APP_SECRET='not-real',
                           GOOGLE_CLIENT_ID='', GOOGLE_CLIENT_SECRET='')
         create_app(settings)
-        with connect(settings) as db:
+        with closing(connect(settings)) as db:
             org=db.execute('SELECT id FROM organizations').fetchone()[0]
             user=db.execute("INSERT INTO users(email,name) VALUES ('sample@example.org','Test Admin')").lastrowid
             agent=db.execute("INSERT INTO users(email,name) VALUES ('worker@example.org','Worker')").lastrowid

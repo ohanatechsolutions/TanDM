@@ -31,17 +31,21 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip install -r requirements-dev.txt -r requirements-browser.txt pyinstaller==6.22.3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip check
       - name: Verify app and launcher unit / integration tests
         shell: pwsh
         run: |
           python -m pytest -q
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m compileall -q tandm start_tandm.py scripts
       - name: Run real browser UI smoke test (synthetic data only)
         shell: pwsh
         run: |
           python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/browser_smoke.py
       - name: Freeze Windows x64 local web-app launcher
         shell: pwsh
@@ -51,6 +55,7 @@ jobs:
         shell: pwsh
         run: |
           python scripts/verify_pe.py dist/TanDM.exe --hash-file dist/TanDM.exe.sha256
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & .\dist\TanDM.exe --version
           if ($LASTEXITCODE -ne 0) { exit 1 }
           & .\dist\TanDM.exe --self-test
