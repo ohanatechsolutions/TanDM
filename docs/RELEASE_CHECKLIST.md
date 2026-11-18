@@ -3,7 +3,8 @@
 **Version:** unreleased development | **Status:** **NO-GO** | **Release owner:** Ohana Tech Solutions (specific approving person unrecorded)
 
 - [ ] Confirm product cutline, verified Google login and approved team authorization.
-- [ ] Verify Meta scopes/app review, conversation routing, webhook subscription and permissioned sandbox sends on both providers.
+- [ ] Verify Meta scopes/app review, conversation routing, webhook subscription and permissioned sandbox sends on both providers and each configured organization.
+- [ ] Independently review new-organization signup policy, per-channel token custody, revoked scopes and tenant-isolation tests.
 - [ ] Verify idempotency and uncertain-send reconciliation with actual Meta responses.
 - [ ] Verify SMTP, local Jarvis and data-handling consent on authorized devices.
 - [ ] Complete security/privacy review, no critical/high findings, malicious input tests, token rotation/revocation.

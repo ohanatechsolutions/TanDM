@@ -54,8 +54,37 @@ class Settings:
         self.meta_verify_token = get("META_VERIFY_TOKEN")
         self.meta_page_id = get("META_PAGE_ID")
         self.meta_ig_id = get("META_INSTAGRAM_ID")
+        for business_id in (self.meta_page_id,self.meta_ig_id):
+            if business_id and not re.fullmatch(r"[A-Za-z0-9_-]{1,128}",business_id):
+                raise ValueError("Meta business ID must contain only safe identifier characters")
         self.meta_facebook_token = get("META_FACEBOOK_TOKEN")
         self.meta_instagram_token = get("META_INSTAGRAM_TOKEN")
+        # Optional self-hosted multi-organization account registration, no tokens stored in SQLite.
+        # The administrator first creates the organization, then provisions token environment keys.
+        try:
+            supplied_bindings = json.loads(get("META_CHANNEL_BINDINGS", "[]"))
+        except ValueError as exc:
+            raise ValueError("META_CHANNEL_BINDINGS must be valid JSON") from exc
+        if not isinstance(supplied_bindings,list) or len(supplied_bindings) > 50:
+            raise ValueError("META_CHANNEL_BINDINGS must be an array of at most 50 channels")
+        self.channel_bindings: list[tuple[str,str,str]] = []
+        self.channel_tokens: dict[tuple[str,str],str] = {}
+        for item in supplied_bindings:
+            if not isinstance(item,dict) or set(item) != {"org_slug","provider","business_id","token_env"}:
+                raise ValueError("Invalid channel binding fields")
+            slug,provider,business,secret_key = (item[k] for k in ("org_slug","provider","business_id","token_env"))
+            if (not all(isinstance(v,str) for v in (slug,provider,business,secret_key))
+                    or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",slug)
+                    or provider not in ("facebook","instagram")
+                    or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}",business)
+                    or not re.fullmatch(r"TANDM_CHANNEL_TOKEN_[A-Z0-9_]{1,60}",secret_key)):
+                raise ValueError("Invalid channel binding values")
+            key=(provider,business)
+            if key in self.channel_tokens:
+                raise ValueError("Channel is defined more than once")
+            self.channel_bindings.append((slug,provider,business))
+            self.channel_tokens[key] = os.environ.get(secret_key, "")
+
         self.enable_sending = get("ENABLE_SENDING", "false").lower() == "true"
         self.enable_ai = get("ENABLE_AI", "false").lower() == "true"
         self.ai_url = get("AI_URL", "http://127.0.0.1:1234").rstrip("/")
@@ -81,6 +110,23 @@ class Settings:
             raise ValueError("ORG_SLUG must be lowercase URL-safe text")
         if self.bootstrap_email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", self.bootstrap_email):
             raise ValueError("BOOTSTRAP_EMAIL must be a valid email")
+
+
+    def token_for_channel(self, provider: str, business_id: str) -> str:
+        key=(provider,business_id)
+        if key in self.channel_tokens:
+            return self.channel_tokens[key]
+        if provider=="facebook" and business_id==self.meta_page_id:
+            return self.meta_facebook_token
+        if provider=="instagram" and business_id==self.meta_ig_id:
+            return self.meta_instagram_token
+        return ""
+
+    def is_configured_channel(self, provider: str, business_id: str) -> bool:
+        return ((provider,business_id) in self.channel_tokens or
+                (provider=="facebook" and bool(self.meta_page_id) and business_id==self.meta_page_id) or
+                (provider=="instagram" and bool(self.meta_ig_id) and business_id==self.meta_ig_id))
+
 
     @property
     def secure(self) -> bool:
@@ -212,9 +258,20 @@ def init_db(settings: Settings) -> None:
         db.execute("INSERT OR IGNORE INTO organizations(slug,name) VALUES (?,?)", (settings.org_slug, settings.org_name))
         org_id = db.execute("SELECT id FROM organizations WHERE slug=?", (settings.org_slug,)).fetchone()[0]
         db.execute("INSERT OR IGNORE INTO org_policies(org_id,agent_scope) VALUES (?,'all')",(org_id,))
-        for provider, business_id in (("facebook", settings.meta_page_id), ("instagram", settings.meta_ig_id)):
-            if business_id:
-                db.execute("INSERT OR IGNORE INTO channels(org_id,provider,business_id) VALUES (?,?,?)", (org_id,provider,business_id))
+        all_bindings = [(settings.org_slug,"facebook",settings.meta_page_id),
+                        (settings.org_slug,"instagram",settings.meta_ig_id)] + settings.channel_bindings
+        for slug,provider,business_id in all_bindings:
+            if not business_id:
+                continue
+            target = db.execute("SELECT id FROM organizations WHERE slug=?", (slug,)).fetchone()
+            if not target:
+                continue  # The operator can configure channels before creating this organization.
+            existing = db.execute("SELECT org_id FROM channels WHERE provider=? AND business_id=?",
+                                  (provider,business_id)).fetchone()
+            if existing and existing["org_id"] != target["id"]:
+                raise ValueError("Channel is already owned by a different organization")
+            db.execute("INSERT OR IGNORE INTO channels(org_id,provider,business_id) VALUES (?,?,?)",
+                       (target["id"],provider,business_id))
 
 
 def public_row(row: sqlite3.Row | None) -> dict[str, Any] | None:
@@ -305,6 +362,18 @@ class SendInput(StrictInput):
         except (ValueError, AttributeError) as exc:
             raise ValueError("Invalid request key") from exc
         return value
+
+
+class OrganizationInput(StrictInput):
+    slug: str = Field(min_length=1, max_length=70, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Organization name cannot be blank")
+        return value.strip()
 
 
 class OrgPolicyInput(StrictInput):
@@ -552,6 +621,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.delete_cookie(OAUTH_COOKIE,path="/")
         return response
 
+    @app.post("/api/organizations")
+    async def create_organization(request: Request, payload: OrganizationInput):
+        with db_session(settings) as db:
+            with transaction(db):
+                admin = current_user(request,db)
+                csrf_guard(request,admin,settings)
+                if not db.execute("SELECT 1 FROM memberships WHERE user_id=? AND role='admin'",(admin["id"],)).fetchone():
+                    raise HTTPException(403,"Administrator role required to create an organization")
+                for slug,provider,business in settings.channel_bindings:
+                    if slug == payload.slug:
+                        existing = db.execute("SELECT org_id FROM channels WHERE provider=? AND business_id=?",
+                                              (provider,business)).fetchone()
+                        if existing:
+                            raise HTTPException(409,"This Meta business account is already assigned")
+                try:
+                    result = db.execute("INSERT INTO organizations(slug,name) VALUES (?,?)",(payload.slug,payload.name))
+                except sqlite3.IntegrityError as exc:
+                    raise HTTPException(409,"Organization slug already exists") from exc
+                org_id=result.lastrowid
+                db.execute("INSERT INTO memberships(org_id,user_id,role) VALUES (?,?,'admin')",(org_id,admin["id"]))
+                db.execute("INSERT INTO org_policies(org_id,agent_scope) VALUES (?,'all')",(org_id,))
+                audit(db,org_id,admin["id"],"organization.created",org_id)
+        # Re-evaluate operator-provisioned token ENV bindings without accepting browser credentials.
+        init_db(settings)
+        return {"id":org_id,"slug":payload.slug,"name":payload.name,"role":"admin"}
+
     @app.get("/api/me")
     async def me(request: Request):
         with db_session(settings) as db:
@@ -612,8 +707,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             messages.reverse()
             notes = [dict(r) for r in db.execute("""SELECT n.id,n.body,n.created_at,u.name AS author,u.color FROM notes n
                   JOIN users u ON u.id=n.user_id WHERE n.conversation_id=? ORDER BY n.id""", (conversation_id,))]
-            token = settings.meta_facebook_token if conv["provider"] == "facebook" else settings.meta_instagram_token
-            account_match = conv["business_id"] == (settings.meta_page_id if conv["provider"] == "facebook" else settings.meta_ig_id)
+            token = settings.token_for_channel(conv["provider"],conv["business_id"])
+            account_match = settings.is_configured_channel(conv["provider"],conv["business_id"])
             recent = db.execute("SELECT MAX(created_at) FROM messages WHERE conversation_id=? AND direction='inbound'", (conversation_id,)).fetchone()[0]
             permitted = role == "admin" or conv["assignee_id"] == user["id"]
             send_ok = bool(settings.enable_sending and token and account_match and permitted and recent and int(time.time()) - recent < 86400)
@@ -676,9 +771,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     if existing["body_hash"] != body_hash:
                         raise HTTPException(409,"Request key was already used for different text")
                     return {"status": existing["status"], "message_id": existing["external_id"], "replayed":True}
-                token = settings.meta_facebook_token if conv["provider"]=="facebook" else settings.meta_instagram_token
-                expected_business = settings.meta_page_id if conv["provider"]=="facebook" else settings.meta_ig_id
-                if not settings.enable_sending or not token or conv["business_id"] != expected_business:
+                token = settings.token_for_channel(conv["provider"],conv["business_id"])
+                if not settings.enable_sending or not token or not settings.is_configured_channel(conv["provider"],conv["business_id"]):
                     raise HTTPException(503,"This channel is not enabled for sending")
                 recent = db.execute("SELECT MAX(created_at) FROM messages WHERE conversation_id=? AND direction='inbound'",
                                     (conversation_id,)).fetchone()[0]
@@ -764,7 +858,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             user = current_user(request,db)
             role = membership(db,user["id"],org_id)
             row = db.execute("SELECT agent_scope FROM org_policies WHERE org_id=?",(org_id,)).fetchone()
-            return {"agent_scope":row["agent_scope"] if row else "all", "can_edit":role=="admin"}
+            channels = [dict(r) for r in db.execute(
+                "SELECT provider,business_id FROM channels WHERE org_id=? ORDER BY provider",(org_id,))] if role=="admin" else []
+            return {"agent_scope":row["agent_scope"] if row else "all", "can_edit":role=="admin",
+                    "configured_channels":channels}
 
     @app.post("/api/org-settings")
     async def edit_org_settings(request: Request, org_id: int, payload: OrgPolicyInput):

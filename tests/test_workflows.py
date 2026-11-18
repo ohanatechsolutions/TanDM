@@ -231,3 +231,73 @@ def test_ai_remote_data_egress_requires_explicit_opt_in(tmp_path):
     allowed=Settings(DATABASE=str(tmp_path/'db.sqlite3'), ENABLE_AI='true',
                      AI_URL='https://ai.example.org', AI_REMOTE_APPROVED='true')
     assert allowed.enable_ai and allowed.ai_remote_approved
+
+
+def test_create_organization_requires_admin_and_preserves_isolation(env):
+    client,conf,org,cid,admin,agent=env
+    headers=login(client,agent)
+    assert client.post('/api/organizations',json={'name':'Other Team','slug':'other-team'},headers=headers).status_code==403
+    headers=login(client,admin)
+    assert client.post('/api/organizations',json={'name':'Team','slug':'INVALID'},headers=headers).status_code==422
+    new=client.post('/api/organizations',json={'name':'Other Team','slug':'other-team'},headers=headers)
+    assert new.status_code==200 and new.json()['role']=='admin'
+    other=new.json()['id']
+    assert client.post('/api/organizations',json={'name':'Again','slug':'other-team'},headers=headers).status_code==409
+    assert client.get('/api/me').json()['organizations'][-1]['id']==other
+    assert client.get(f'/api/conversations?org_id={other}').json()['items']==[]
+    assert client.get(f'/api/org-settings?org_id={other}').json()['configured_channels']==[]
+    login(client,agent)
+    assert client.get(f'/api/conversations?org_id={other}').status_code==403
+    assert client.get(f'/api/org-settings?org_id={other}').status_code==403
+
+
+def test_configured_channel_bindings_and_token_isolation(tmp_path,monkeypatch):
+    config=json.dumps([{'org_slug':'other-team','provider':'facebook','business_id':'page-two',
+                        'token_env':'TANDM_CHANNEL_TOKEN_TEAM2'}])
+    monkeypatch.setenv('TANDM_CHANNEL_TOKEN_TEAM2','synthetic-token-two')
+    settings=Settings(DATABASE=str(tmp_path/'multi.sqlite3'),ORIGIN='http://127.0.0.1:8000',
+                      ORG_SLUG='first',ORG_NAME='First',META_PAGE_ID='page-one',
+                      META_FACEBOOK_TOKEN='synthetic-token-one',META_CHANNEL_BINDINGS=config,
+                      ENABLE_SENDING='true')
+    assert settings.token_for_channel('facebook','page-two')=='synthetic-token-two'
+    assert settings.token_for_channel('facebook','not-configured')==''
+    client=TestClient(create_app(settings),base_url=settings.origin)
+    with connect(settings) as db:
+        original=db.execute("SELECT id FROM organizations WHERE slug='first'").fetchone()[0]
+        admin=db.execute("INSERT INTO users(email,name) VALUES ('manager@example.org','Manager')").lastrowid
+        db.execute("INSERT INTO memberships VALUES (?,?,?)",(original,admin,'admin'))
+        token,csrf=store_session(db,admin)
+    headers={'X-CSRF-Token':csrf,'Origin':settings.origin}
+    client.cookies.set(COOKIE,token)
+    new=client.post('/api/organizations',json={'name':'Second Organization','slug':'other-team'},headers=headers)
+    assert new.status_code==200
+    second=new.json()['id']
+    detail=client.get(f'/api/org-settings?org_id={second}').json()
+    assert detail['configured_channels']==[{'provider':'facebook','business_id':'page-two'}]
+    with connect(settings) as db:
+        assert ingest_events(db,{'object':'page','entry':[{'id':'page-two','messaging':[{
+            'sender':{'id':'person-two'},'recipient':{'id':'page-two'},
+            'timestamp':int(time.time()*1000),'message':{'mid':'newmsg','text':'Second team inquiry'}}]}]})==1
+    assert client.get(f'/api/conversations?org_id={original}').json()['items']==[]
+    second_items=client.get(f'/api/conversations?org_id={second}').json()['items']
+    assert second_items[0]['customer_id']=='person-two'
+    assert client.get(f'/api/conversations/{second_items[0]["id"]}').json()['send_available'] is True
+
+
+def test_conflicting_meta_business_id_blocks_org_creation(tmp_path):
+    bindings=json.dumps([{'org_slug':'other','provider':'facebook','business_id':'existing-page',
+                          'token_env':'TANDM_CHANNEL_TOKEN_DUPLICATE'}])
+    conf=Settings(DATABASE=str(tmp_path/'conflict.sqlite3'),ORIGIN='http://127.0.0.1:8000',
+                  ORG_SLUG='first',META_PAGE_ID='existing-page',META_CHANNEL_BINDINGS=bindings)
+    client=TestClient(create_app(conf),base_url=conf.origin)
+    with connect(conf) as db:
+        org=db.execute('SELECT id FROM organizations').fetchone()[0]
+        admin=db.execute("INSERT INTO users(email,name) VALUES ('owner@example.org','Owner')").lastrowid
+        db.execute('INSERT INTO memberships VALUES (?,?,?)',(org,admin,'admin'))
+        token,csrf=store_session(db,admin)
+    client.cookies.set(COOKIE,token)
+    result=client.post('/api/organizations',json={'name':'Other','slug':'other'},
+        headers={'X-CSRF-Token':csrf,'Origin':conf.origin})
+    assert result.status_code==409
+    with connect(conf) as db:
+        assert db.execute("SELECT COUNT(*) FROM organizations WHERE slug='other'").fetchone()[0]==0

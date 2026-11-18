@@ -19,7 +19,7 @@
 | REQ-013 UX/accessibility | IN PROGRESS | Responsive static UI implemented; Chromium navigation blocked by administrator restriction; keyboard/screen-reader UAT pending |
 | REQ-014 Backup/migrations/rollback | IN PROGRESS | Additive migration present; restore exercise outstanding |
 | REQ-016 Org visibility policies | IN PROGRESS | Admin API/UI and access boundary tested; browser UX UAT outstanding |
-| REQ-015 Generic org onboarding | NOT STARTED | Explicitly future milestone; current app configured per first organization |
+| REQ-015 Generic org onboarding | IN PROGRESS | Admin can create additional orgs; protected config maps new Meta channels/tokens; vendor authorization and general SaaS onboarding unverified |
 | Phase 00–02 discovery/design | IN PROGRESS | Initial blueprint drafted; owner validation/signoff pending |
 | Phase 03 foundations | IN PROGRESS | Local install and CI independent clean-clone check pending |
 | Phase 04 implementation | IN PROGRESS | Core local slices coded, not end-to-end live verified |
@@ -29,7 +29,7 @@
 | Phase 08 web + AI + sync | IN PROGRESS | Web and AI tracks apply; platform security gates incomplete |
 | Phase 09 governance | IN PROGRESS | Decision, evidence and status records maintained here |
 
-**Provisional decisions:** Python/FastAPI and SQLite for one small team on one local node; client JavaScript + SSE; admin/agent RBAC. Personal Google accounts allowed only on roster. Meta outbound and AI egress default OFF. For product direction, first deployment ICF; later team-wide multi-org configurability is in latest product description. Resolve future commercial/multi-tenant rollout with product owner; do not automatically expose multiple clients on this one installation.
+**Provisional decisions:** Python/FastAPI and SQLite for small self-hosted teams on one local node; client JavaScript + SSE; admin/agent RBAC. Personal Google accounts allowed only on roster. Meta outbound and AI egress default OFF. For product direction, first deployment ICF; later team-wide multi-org configurability is in latest product description. Resolve future commercial/multi-tenant rollout with product owner; do not automatically expose multiple clients on this one installation.
 
 **Critical blockers / owner actions:** real Meta App setup and permissions; Google OAuth client and callback origin; host/TLS/reachability; local Jarvis endpoint/model contract; protected Meta/SMTP secrets; authorized external message test; final privacy/retention decisions and security/release approvals. No paid hosting, public deployment or customer data operations authorized.
 
@@ -37,4 +37,4 @@
 
 **Next independent action:** run isolated browser smoke checks, add migration/restore test, verify GitHub feature-branch commit and inspect remote files. Then test live services using explicit owner-owned test accounts, once separately approved.
 
-**2026-11-18 local evidence:** 22 automated tests passed; Chromium smoke attempted but blocked by runtime `ERR_BLOCKED_BY_ADMINISTRATOR`; static JS/Python checks passed; shared global `pip check` found unrelated moviepy/Pillow conflict. See `TEST_EVIDENCE.md`.
+**2026-11-18 local evidence:** 25 automated tests passed; Chromium smoke attempted but blocked by runtime `ERR_BLOCKED_BY_ADMINISTRATOR`; static JS/Python checks passed; shared global `pip check` found unrelated moviepy/Pillow conflict. See `TEST_EVIDENCE.md`.

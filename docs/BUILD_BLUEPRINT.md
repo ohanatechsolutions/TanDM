@@ -4,7 +4,7 @@
 
 ## Product and cutline
 
-TanDM unifies Messenger and Instagram direct conversations for support teams, makes ownership and replies accountable, and offers local AI assistance based on approved organization knowledge. The first installation supports one configured organization/Meta channel pair. Database membership and channel boundaries are already organization-scoped; arbitrary multi-business onboarding and per-org secrets are **not** ready for general SaaS use.
+TanDM unifies Messenger and Instagram direct conversations for support teams, makes ownership and replies accountable, and offers local AI assistance based on approved organization knowledge. The first configuration bootstraps Island Craft Fairs, and authorized administrators can add further isolated organizations. Meta business IDs are bound per organization through operator-controlled environment mappings with separate token key names; this is self-hosted configuration, **not** public SaaS onboarding or Meta business OAuth consent.
 
 **Personas/jobs:** Admin: authorize Google identities, assign and review work, maintain policies, audit activity. Agent: claim an unassigned thread, read incoming messages, add internal notes, use saved replies and send a reviewed business response. Customer: receives messages from the connected business identity, never the employee's personal account.
 
@@ -30,8 +30,10 @@ TanDM unifies Messenger and Instagram direct conversations for support teams, ma
 | REQ-012 | P1 | HTTPS/session cookies/CSRF/TLS/config and storage protections → invalid origins, unsigned events, forged IDs, expired sessions denied | TEST-003, TEST-008, TEST-013, security review |
 | REQ-013 | P1 | User sees connected, reconnecting, empty, error, send-disabled, success and permission denied; keyboard and mobile work | Browser/accessibility UAT |
 | REQ-014 | P1 | Backup, schema upgrades, offline/reconnect and recovery documented and verified before release | Migration/restore test, release rehearsal |
-| REQ-015 | P2 | General-purpose organization onboarding and per-org channel credentials / alternative AI providers | Future architecture milestone; not implemented |
+| REQ-015 | P2 | Existing admin creates a second organization with isolated members and can bind per-org Meta ID to protected server token key → data never crosses org | TEST-017; live Meta auth still pending |
 | REQ-016 | P1 | Admin selects all vs assigned-only scope for agents → other assigned threads are denied in both listing and detail | TEST-015 |
+
+**Organization provisioning:** An authenticated administrator can create another organization with a unique slug and automatically receives only that organization's admin membership. Additional channels are matched by `TANDM_META_CHANNEL_BINDINGS` to an existing org slug and a dedicated `TANDM_CHANNEL_TOKEN_*` process secret. Duplicate ownership of a Meta business ID is rejected before organization creation. The application has no self-service social account OAuth linking, public organization signup, or SaaS billing.
 
 **Behavioral details:** Conversation identity = `(channel_id, customer_id)`; external message uniqueness = `(conversation_id, external_id)`. Server owns roles and provider credentials. Assignee may send and note; admin may send and edit any. Agents can read all threads in their authorized org by default; administrators may switch to own-assigned/unassigned visibility using the org policy and server-side enforcement. Sending is disabled unless operator explicitly sets `TANDM_ENABLE_SENDING=true` and relevant token; last inbound message must be within 24 hours. Human-initiated send action also asks confirmation in UI. Webhook echoes are ignored; successfully sent replies persisted locally. No automatic outbound retry on ambiguous provider response; operator checks Meta and reconciles manually. Duplicate key (UUID v4) returns prior status.
 
@@ -50,7 +52,7 @@ TanDM unifies Messenger and Instagram direct conversations for support teams, ma
 
 - Python 3.13 + FastAPI / Pydantic + HTTPX + PyJWT, SQLite WAL-compatible local single-server DB. Minimal no-required-cloud-cost stack; no unattended production scalability claim. Static HTML/CSS/JS with native EventSource, no node build service.
 - `tandm/app.py`: settings, schema, OAuth, RBAC, signed webhook, REST endpoints and SSE; `tandm/integrations.py`: Meta, local AI and SMTP external-boundary adapters; `tandm/worker.py`: opt-in single-recipient notification outbox worker; `tandm/static`: responsive workspace; `tests`: synthetic end-to-end HTTP and adapter contract tests.
-- Storage: `organizations`, `users`, `memberships`, `channels`, `conversations`, `messages`, `notes`, `saved_replies`, `sessions`, `oauth_states`, `audit_events`, `outbound_requests`, `notification_outbox`, `knowledge_entries`. Initial forward-additive `user_version=2` migration of original draft `messages` fields. Deploy migrations only after protected backup.
+- Storage: `organizations`, `org_policies`, `users`, `memberships`, `channels`, `conversations`, `messages`, `notes`, `saved_replies`, `sessions`, `oauth_states`, `audit_events`, `outbound_requests`, `notification_outbox`, `knowledge_entries`. Initial forward-additive `user_version=2` migration of original draft `messages` fields. Deploy migrations only after protected backup.
 - **Critical flows:** Meta → HTTPS webhook signature + known account validation → transaction insert/dedupe → SSE refresh; agent → authenticated/CSRF/organization/assignment/reply-window check → atomic outbound key reservation → one Meta POST → immutable status/audit → thread update; admin assignment → transaction → email outbox → optional TLS SMTP worker; Google OIDC → ID token signing/audience/issuer/nonce/email verification → allowlisted membership → HTTP-only session.
 - Meta send uses `graph.facebook.com/v27.0/{page-id}/messages` for Messenger and `graph.instagram.com/v27.0/{ig-id}/messages` for Instagram Login. Instagram accounts using a Facebook Page login need a different adapter/configuration; not silently interchanged. Requires Meta app review, business authorization, routing/thread control where relevant, and appropriate messaging windows.
 - AI: *local-only by default*. `TANDM_AI_URL` must be loopback HTTP or HTTPS; non-loopback AI egress additionally requires explicit `TANDM_AI_REMOTE_APPROVED=true` and operator data-handling approval. Calls OpenAI-compatible `/v1/chat/completions` with only last 30 conversation messages and approved local knowledge; no tool invocation. Jarvis endpoint and model support must be proven on the actual NUC before UAT. Cloud AI opt-in would require explicit data approval and a separate provider adapter.
@@ -77,9 +79,34 @@ TanDM unifies Messenger and Instagram direct conversations for support teams, ma
 
 - **M0 foundation:** inspect actual repo, define config, source, tests, reproducible local HTTP; gate tests and doc traceability.
 - **M1 shared inbound:** signed Meta webhook → persisted inbox → searching, membership and notes; gate synthetic positive/negative tests, realistic Meta sandbox.
-- **M2 collaboration:** roles, assignment, saved replies, tags, admin audits, notification outbox; gate tests and browser walkthrough.
+- **M2 collaboration:** roles, assignment, saved replies, tags, org provisioning and visibility policies, admin audits, notification outbox; gate tests and browser walkthrough.
 - **M3 customer sending:** business Meta Send API, human confirmation, window/role limits and idempotency; gate provider sandbox send/failed/retry and permission approval.
 - **M4 local intelligence:** approved knowledge, Jarvis read-only summarization/drafting, permission/rate limits; gate actual local Jarvis test and prompt-injection safety cases.
 - **M5 release readiness:** Meta/Google/SMTP production credentials & scopes, independent security/UX/accessibility review, load and restore tests, HTTPS remote hosting, incident + backup plan and owner GO decision. **No deploy without approval.**
 
 **Owner approvals:** production domain/TLS/network exposure, exact Meta business accounts and permissions, Google OAuth client and callback domain, use of SMTP credentials/sender, outbound enablement, employee privacy/retention policy, authorized production AI data handling, budget ceiling and final release GO. N/A: Windows installer, browser extension submission, app-store distribution, payment processing—TanDM is a web application without those platforms/features.
+
+## Test ID map (actual local test functions)
+
+| Test ID | Requirement | Automated test or verification step |
+|---|---|---|
+| TEST-001 | REQ-001 | `tests/test_auth_migration.py::test_verified_google_oidc_bootstrap_and_replayed_state` |
+| TEST-002 | REQ-002 | `tests/test_app.py::test_webhook_verify_signature_dedupe_and_both_channels` |
+| TEST-003 | REQ-003,012 | `tests/test_app.py::test_google_not_configured_and_auth_required` |
+| TEST-004 | REQ-004,005 | `tests/test_app.py::test_assign_notes_and_role_enforcement` |
+| TEST-005 | REQ-006,008 | `tests/test_app.py::test_admin_controls_team_replies_and_cross_org_denial` |
+| TEST-006 | REQ-007 | `tests/test_workflows.py::test_customer_send_success_and_exactly_once` |
+| TEST-007 | REQ-007 | `tests/test_workflows.py::test_provider_rejection_and_ambiguous_delivery_are_not_retried` |
+| TEST-008 | REQ-008,011,012 | `tests/test_workflows.py::test_admin_dashboard_revocation_and_org_separation` |
+| TEST-009 | REQ-009 | `tests/test_workflows.py::test_opt_in_email_worker_never_auto_sends_after_unknown_failure` |
+| TEST-010 | REQ-001 | `tests/test_auth_migration.py::test_unapproved_google_account_cannot_bootstrap` |
+| TEST-011 | REQ-003 | `tests/test_workflows.py::test_search_earlier_conversation_history_not_only_last_preview` |
+| TEST-012 | REQ-010 | `tests/test_workflows.py::test_approved_knowledge_ai_and_read_only_response` |
+| TEST-013 | REQ-012 | `tests/test_app.py::test_logout_origin_and_session_expiry` |
+| TEST-014 | REQ-014 | `tests/test_auth_migration.py::test_forward_migration_and_isolated_backup_restore` |
+| TEST-015 | REQ-016 | `tests/test_workflows.py::test_admin_visibility_policy_blocks_agents_from_some_threads` |
+| TEST-016 | REQ-010 | `tests/test_workflows.py::test_ai_remote_data_egress_requires_explicit_opt_in` |
+| TEST-017 | REQ-015 | `tests/test_workflows.py::test_create_organization_requires_admin_and_preserves_isolation`; `test_configured_channel_bindings_and_token_isolation`; `test_conflicting_meta_business_id_blocks_org_creation` |
+| TEST-018 | REQ-013 | `tests/browser_smoke.py` — attempted but browser navigation BLOCKED by host administrator policy |
+
+All remaining tests in `tests/` also run under `pytest -q`. Actual live Meta/Google/SMTP/Jarvis tests and production deployment gates remain separate, unrun requirements.
