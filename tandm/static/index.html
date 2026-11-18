@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TanDM — A Social Inbox For Teams</title><link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script></head>
+<body><header class="top"><div class="brand"><span class="mark" aria-hidden="true">T</span><strong>Tan<span>DM</span></strong><small>A Social Inbox For Teams</small></div>
+<div id="identity" class="identity"></div></header>
+<main id="app" class="shell">
+<section id="login" class="login" hidden><h1>Welcome to TanDM</h1><p>Sign in with a Google account approved by your team administrator.</p><a class="primary" href="/auth/google">Continue with Google</a><p id="login-error" role="status"></p></section>
+<div id="workspace" class="workspace" hidden><aside class="sidebar"><h2>Shared inbox</h2>
+<label for="org">Organization</label><select id="org"></select>
+<label for="filter">Show conversations</label><select id="filter"><option value="all">All conversations</option><option value="unassigned">Unassigned</option><option value="assigned">Assigned</option><option value="mine">Assigned to me</option></select>
+<label for="search">Search conversations</label><input id="search" type="search" placeholder="Customer or message" autocomplete="off">
+<div class="sync-row"><button id="refresh">Refresh inbox</button><small id="sync-status" role="status">Connecting…</small></div>
+<div id="list" class="list" aria-label="Conversations"></div></aside>
+<section class="thread"><div id="thread-head" class="thread-head"><h2>Choose a conversation</h2><p>Messages appear here after a connected account receives a verified event.</p></div>
+<div id="messages" class="messages" aria-live="polite"></div>
+<div class="compose"><form id="send-form" hidden><label for="send-body">Reply as the business</label><textarea id="send-body" rows="3" maxlength="1000" placeholder="Write a message…" required></textarea>
+<div class="row-actions"><button id="send-button" type="submit">Send reply</button><span class="muted">Sent as the connected business · never as your personal account</span></div></form>
+<div id="reply-info" class="reply-info" role="status"></div>
+<section id="ai-panel" hidden><h3>Jarvis AI assistant <small>(suggestions only)</small></h3>
+<div class="row-actions"><button type="button" data-ai="summary">Summarize</button><button type="button" data-ai="draft">Draft reply</button><button type="button" data-ai="automation">Suggest workflow</button></div>
+<pre id="ai-output" class="ai-output" aria-live="polite"></pre><button type="button" id="use-ai" hidden>Use draft in composer</button></section></div></section>
+<aside class="details"><h2>Team collaboration</h2><div id="selected-details"><p>Select a conversation to assign it and record private notes.</p></div>
+<section><h3>Saved replies</h3><div id="replies"></div><div id="save-reply-admin" hidden><form id="reply-form"><label>Title<input id="reply-title" maxlength="80" required></label><label>Reply text<textarea id="reply-body" maxlength="2000" required></textarea></label><button type="submit">Save reply</button></form></div></section>
+<section id="team-admin" hidden><h3>Team access</h3><div id="members"></div><form id="team-form"><label>Google email<input id="team-email" type="email" maxlength="255" required></label><label>Role<select id="team-role"><option value="agent">Employee</option><option value="admin">Administrator</option></select></label><button type="submit">Add or update member</button></form></section>
+<section id="knowledge-admin" hidden><h3>Approved business knowledge</h3><p class="muted">Only administrator-authored facts are included with AI requests.</p><div id="knowledge-list"></div>
+<form id="knowledge-form"><label>Policy title<input id="knowledge-title" maxlength="120" required></label><label>Approved text<textarea id="knowledge-content" maxlength="5000" required></textarea></label><button type="submit">Save knowledge</button></form></section>
+<section id="overview-admin" hidden><h3>Admin overview &amp; audit</h3><div id="metrics" class="metrics"></div><div id="audit-list" class="audit-list"></div></section>
+</aside></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
+</main></body></html>

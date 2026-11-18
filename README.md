@@ -1,4 +1,50 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="art/header-dark.png">
-  <img alt="TanDM" src="art/header-light.png">
+  <img alt="TanDM — A Social Inbox For Teams" src="art/header-light.png">
 </picture>
+
+# TanDM — A Social Inbox For Teams
+
+An in-development team inbox for Facebook Messenger and Instagram DMs with Google sign-in, internal assignment/notes, saved replies, admin activity, explicit human replies and optional **local** Jarvis AI. Built by Ohana Tech Solutions; Island Craft Fairs is the first configured organization.
+
+> **No production release yet.** The GitHub source is not a hosted service. Customer message sending and external AI/SMTP are **disabled by default**, and live Meta/Google verification is still required. See [build status](docs/PROJECT_STATUS.md) and [release gate](docs/RELEASE_CHECKLIST.md).
+
+## Quickstart (local development)
+
+Requires Python **3.13**, a permitted local port, and OS process environment variables for secrets. From the repository root:
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+python -m uvicorn tandm.app:app --host 127.0.0.1 --port 8000
+```
+
+Open **http://127.0.0.1:8000**. Without configured `TANDM_GOOGLE_CLIENT_ID`, `TANDM_GOOGLE_CLIENT_SECRET` and roster bootstrap, sign-in will correctly return HTTP 503; there is no insecure anonymous bypass. Provide settings in your **protected process environment** using variable names shown in [`.env.example`](.env.example). `.env` is ignored and not automatically loaded. Set `TANDM_BOOTSTRAP_EMAIL` to the first verified Google account that should become admin. For Google OAuth, register the exact redirect URI `<TANDM_ORIGIN>/auth/callback`. Access the external application only over HTTPS (TLS terminated at a trusted reverse proxy), with restricted ports, firewall rules and HTTPS cookies.
+
+### External integrations / explicit activation
+
+1. Configure a Meta app, approved messenger permissions, Page/Instagram business IDs, webhook URL `<TANDM_ORIGIN>/webhooks/meta`, secret and verification token. Configure Facebook Page and Instagram Login tokens separately. Only approved/registered businesses are processed. A channel requires a customer-initiated message. Meta App Review and messaging window/thread-control rules apply.
+2. For human-initiated customer replies only, add appropriate channel tokens in OS secrets and set `TANDM_ENABLE_SENDING=true` after confirming permissions. TanDM never silently sends on AI action, note or saved reply selection. If delivery is uncertain, reconcile in Meta before resending.
+3. For local Jarvis inference, run an explicitly approved OpenAI-compatible `/v1/chat/completions` model endpoint, set `TANDM_AI_URL`, `TANDM_AI_MODEL`, optionally a protected `TANDM_AI_KEY`, then `TANDM_ENABLE_AI=true`. AI is **read-only** and cannot send customer messages.
+4. Assignment notifications use an opt-in authenticated TLS SMTP service. Configure `TANDM_SMTP_*`, set `TANDM_SMTP_ENABLED=true` and launch `python -m tandm.worker --daemon` under a process supervisor, or schedule `python -m tandm.worker` as one-shot. Email sends are not automatic unless this worker is explicitly running and configured.
+
+### Development tests and recovery
+
+```bash
+python -m pytest -q
+python -m compileall -q tandm
+node --check tandm/static/app.js
+# Optional browser smoke test (requires Playwright + Chromium):
+python tests/browser_smoke.py
+```
+
+Use no production customer data in tests. SQLite database defaults to `instance/tandm.sqlite3`, excluded from Git. Back up SQLite consistently before upgrades (`sqlite3.Connection.backup()` or SQLite online backup) and test restoring into an isolated instance; avoid copying WAL DB files while active. For rollback, stop app/worker and restore an approved database backup *and* matching source version. Real recovery drills are still required before launch.
+
+## Architecture and privacy
+
+The API and webpage are served from one FastAPI app. Storage uses SQLite for the first small team; browser live updates use authenticated server-sent events. Vendor adapters live in [`tandm/integrations.py`](tandm/integrations.py), with secure default-off egress. External customer data and identity tokens are confidential; protect process secrets, database, backups, transport and employee access. Meta messages are sent on the connected business identity; employee labels are only in TanDM's internal UI.
+
+For requirements, boundaries, risks, tests and milestones, read [`docs/BUILD_BLUEPRINT.md`](docs/BUILD_BLUEPRINT.md). MIT license retained from the existing repo. **Public repository source visibility is not permission to publish customer records or credentials.**

@@ -1,0 +1,39 @@
+# TanDM — Project Status
+
+**Last updated:** 2026-11-18 (HST). **Repository:** `ohanatechsolutions/TanDM`. **Observed baseline main:** `077f7d056cc801173987a0ae88065d3fe7a6e009`. **Development artifact:** locally tested workspace; Git remote commit to be recorded after push. **Release:** NO-GO.
+
+| ID / phase | Status | Current truth / next gate |
+|---|---|---|
+| REQ-001 Authentication | IN PROGRESS | Google OIDC implementation + synthetic sessions; live Google login / UI UAT NOT RUN |
+| REQ-002 Inbound Meta | IN PROGRESS | Signed webhook and dedupe tested; live Meta webhook NOT RUN |
+| REQ-003 Inbox/search/live updates | IN PROGRESS | REST and EventSource implemented; browser gate blocked by runtime administrator restriction; concurrency gate outstanding |
+| REQ-004 Assignments | IN PROGRESS | Server role checks, email outbox implemented; real email requires approved SMTP |
+| REQ-005 Notes | IN PROGRESS | API tested; browser UAT blocked by runtime browser restriction |
+| REQ-006 Saved replies | IN PROGRESS | API + UI create/use/delete; browser UAT blocked by runtime browser restriction |
+| REQ-007 Outbound messages | BLOCKED | Code + adapter tests exist; real Meta app access/scopes/window required for verification |
+| REQ-008 Team/color identification | IN PROGRESS | Team roster/revoke and messages show employee; real login/UAT outstanding |
+| REQ-009 Email notifications | BLOCKED | Queue/worker contract tested; SMTP server and explicit enablement absent |
+| REQ-010 Jarvis AI | BLOCKED | Local read-only API adapter tested synthetically; actual Jarvis model/endpoint not verified |
+| REQ-011 Admin audit | IN PROGRESS | API tested; browser review outstanding |
+| REQ-012 Security controls | IN PROGRESS | Key negatives covered; independent attack/penetration review NOT RUN |
+| REQ-013 UX/accessibility | IN PROGRESS | Responsive static UI implemented; Chromium navigation blocked by administrator restriction; keyboard/screen-reader UAT pending |
+| REQ-014 Backup/migrations/rollback | IN PROGRESS | Additive migration present; restore exercise outstanding |
+| REQ-015 Generic org onboarding | NOT STARTED | Explicitly future milestone; current app configured per first organization |
+| Phase 00–02 discovery/design | IN PROGRESS | Initial blueprint drafted; owner validation/signoff pending |
+| Phase 03 foundations | IN PROGRESS | Local install and CI independent clean-clone check pending |
+| Phase 04 implementation | IN PROGRESS | Core local slices coded, not end-to-end live verified |
+| Phase 05 QA/security/UAT | IN PROGRESS | Tests run locally; production services and accessibility outstanding |
+| Phase 06 release | BLOCKED | No approved deploy/domain/secrets/rollback rehearsal |
+| Phase 07 operations | NOT STARTED | Monitoring, data-retention approval and incident runbook pending |
+| Phase 08 web + AI + sync | IN PROGRESS | Web and AI tracks apply; platform security gates incomplete |
+| Phase 09 governance | IN PROGRESS | Decision, evidence and status records maintained here |
+
+**Provisional decisions:** Python/FastAPI and SQLite for one small team on one local node; client JavaScript + SSE; admin/agent RBAC. Personal Google accounts allowed only on roster. Meta outbound and AI egress default OFF. For product direction, first deployment ICF; later team-wide multi-org configurability is in latest product description. Resolve future commercial/multi-tenant rollout with product owner; do not automatically expose multiple clients on this one installation.
+
+**Critical blockers / owner actions:** real Meta App setup and permissions; Google OAuth client and callback origin; host/TLS/reachability; local Jarvis endpoint/model contract; protected Meta/SMTP secrets; authorized external message test; final privacy/retention decisions and security/release approvals. No paid hosting, public deployment or customer data operations authorized.
+
+**Applicability N/A:** desktop installer (web only); extension manifests/stores (not extension); mobile app store packaging (responsive web only); payments/billing (not in product).
+
+**Next independent action:** run isolated browser smoke checks, add migration/restore test, verify GitHub feature-branch commit and inspect remote files. Then test live services using explicit owner-owned test accounts, once separately approved.
+
+**2026-11-18 local evidence:** 20 automated tests passed; Chromium smoke attempted but blocked by runtime `ERR_BLOCKED_BY_ADMINISTRATOR`; static JS/Python checks passed; shared global `pip check` found unrelated moviepy/Pillow conflict. See `TEST_EVIDENCE.md`.

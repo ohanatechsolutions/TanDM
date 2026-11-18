@@ -1,0 +1,9 @@
+# Changelog
+
+## Unreleased — 2026-11-18
+
+- Built initial FastAPI/SQLite TanDM web workspace with verified-webhook ingestion, approved Google roster, assignments, internal notes, saved replies and role-controlled admin area.
+- Added explicit Meta sending with per-request idempotency and uncertain-delivery safety, business-identity-only reply recording.
+- Added opt-in TLS SMTP assignment outbox worker and opt-in local Jarvis-compatible read-only AI adapter with administrator-curated policy knowledge.
+- Added live SSE refresh, responsive employee color tags, secure defaults, local test fixtures, build and release records.
+- **Not released**: live Google, Meta, SMTP and Jarvis integration testing and operator signoff remain outstanding.
