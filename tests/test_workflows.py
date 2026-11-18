@@ -204,3 +204,30 @@ def test_search_earlier_conversation_history_not_only_last_preview(env):
     results=client.get(f'/api/conversations?org_id={org}&q=event').json()['items']
     assert len(results)==1 and results[0]['id']==cid
     assert client.post(f'/api/conversations/{cid}/notes',json={'body':'memo','unexpected':'value'},headers=headers).status_code==422
+
+
+def test_admin_visibility_policy_blocks_agents_from_some_threads(env):
+    client,conf,org,cid,admin,agent=env
+    headers=login(client,admin)
+    assert client.post(f'/api/org-settings?org_id={org}',json={'agent_scope':'assigned'},headers=headers).status_code==200
+    assert client.get(f'/api/org-settings?org_id={org}').json()['agent_scope']=='assigned'
+    with connect(conf) as db:
+        other=db.execute("INSERT INTO users(email,name) VALUES ('another@example.org','Other Employee')").lastrowid
+        db.execute('INSERT INTO memberships VALUES (?,?,?)',(org,other,'agent'))
+        db.execute('UPDATE conversations SET assignee_id=? WHERE id=?',(other,cid))
+    login(client,agent)
+    assert client.get(f'/api/conversations/{cid}').status_code==403
+    assert client.get(f'/api/conversations?org_id={org}').json()['items']==[]
+    assert client.post(f'/api/org-settings?org_id={org}',json={'agent_scope':'all'},headers={'X-CSRF-Token':agent[2]}).status_code==403
+    login(client,admin)
+    assert client.post(f'/api/org-settings?org_id={org}',json={'agent_scope':'all'},headers=headers).status_code==200
+    login(client,agent)
+    assert client.get(f'/api/conversations/{cid}').status_code==200
+
+
+def test_ai_remote_data_egress_requires_explicit_opt_in(tmp_path):
+    with pytest.raises(ValueError,match='Remote AI requires explicit'):
+        Settings(DATABASE=str(tmp_path/'db.sqlite3'), ENABLE_AI='true', AI_URL='https://ai.example.org')
+    allowed=Settings(DATABASE=str(tmp_path/'db.sqlite3'), ENABLE_AI='true',
+                     AI_URL='https://ai.example.org', AI_REMOTE_APPROVED='true')
+    assert allowed.enable_ai and allowed.ai_remote_approved

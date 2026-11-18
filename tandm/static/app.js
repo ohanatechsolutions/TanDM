@@ -21,7 +21,7 @@ async function load(){
  select.addEventListener('change',async()=>{state.org=Number(select.value);state.conv=null;state.requestKey=null;show('send-form',false);show('ai-panel',false);await reload();connectEvents()});
  for(const id of ['filter','search'])$(id).addEventListener(id==='search'?'input':'change',()=>refreshList().catch(e=>toast(e.message)));
  $('refresh').addEventListener('click',()=>reload().catch(e=>toast(e.message)));
- $('team-form').addEventListener('submit',addTeam);$('reply-form').addEventListener('submit',addReply);
+ $('team-form').addEventListener('submit',addTeam);$('scope-form').addEventListener('submit',saveScope);$('reply-form').addEventListener('submit',addReply);
  $('knowledge-form').addEventListener('submit',addKnowledge);$('send-form').addEventListener('submit',sendReply);
  $('send-body').addEventListener('input',()=>{state.requestKey=null});
  for(const button of document.querySelectorAll('[data-ai]'))button.addEventListener('click',()=>runAI(button.dataset.ai,button));
@@ -37,7 +37,7 @@ function connectEvents(){
  state.events.addEventListener('error',()=>{$('sync-status').textContent='Reconnecting…'});
 }
 async function reload(){await Promise.all([refreshList(),loadTeam(),loadSavedReplies()]);const mine=state.me.organizations.find(o=>o.id===state.org);
- if(mine?.role==='admin')await Promise.all([loadKnowledge(),loadOverview()]);if(state.conv)await selectConversation(state.conv)}
+ if(mine?.role==='admin')await Promise.all([loadKnowledge(),loadOverview(),loadScope()]);if(state.conv)await selectConversation(state.conv)}
 async function refreshList(){if(!state.org)return;const qs=new URLSearchParams({org_id:String(state.org),filter:$('filter').value,q:$('search').value});
  const data=await api('/api/conversations?'+qs);const list=$('list');clear(list);
  if(!data.items.length){list.append(node('p','No conversations match this filter.','muted'));return}
@@ -91,6 +91,8 @@ async function sendReply(e){e.preventDefault();if(!state.conv)return;
 async function runAI(action,button){if(!state.conv)return;button.disabled=true;$('ai-output').textContent='Generating '+action+'…';show('use-ai',false);state.chosenDraft=null;
  try{const result=await api(`/api/conversations/${state.conv}/ai`,'POST',{action});$('ai-output').textContent=result.result;
  if(action==='draft'&&!$('send-form').hidden){state.chosenDraft=result.result;show('use-ai',true)}}catch(e){$('ai-output').textContent='';toast(e.message)}finally{button.disabled=false}}
+async function loadScope(){const result=await api('/api/org-settings?org_id='+state.org);$('agent-scope').value=result.agent_scope}
+async function saveScope(e){e.preventDefault();try{await api('/api/org-settings?org_id='+state.org,'POST',{agent_scope:$('agent-scope').value});toast('Employee visibility policy saved');await reload()}catch(err){toast(err.message)}}
 async function addTeam(e){e.preventDefault();try{await api('/api/team?org_id='+state.org,'POST',{email:$('team-email').value,role:$('team-role').value});$('team-form').reset();toast('Member added. They may now sign in with Google.');await loadTeam()}catch(err){toast(err.message)}}
 async function addReply(e){e.preventDefault();try{await api('/api/saved-replies?org_id='+state.org,'POST',{title:$('reply-title').value,body:$('reply-body').value});$('reply-form').reset();toast('Saved reply added');await loadSavedReplies()}catch(err){toast(err.message)}}
 async function addKnowledge(e){e.preventDefault();try{await api('/api/knowledge?org_id='+state.org,'POST',{title:$('knowledge-title').value,content:$('knowledge-content').value});$('knowledge-form').reset();toast('Approved knowledge saved');await loadKnowledge()}catch(err){toast(err.message)}}

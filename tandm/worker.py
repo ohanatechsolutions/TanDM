@@ -45,9 +45,9 @@ def main() -> None:
     if not settings.smtp_enabled:
         parser.error("SMTP is not enabled; no messages were sent")
     if not args.daemon:
-        while process_one(settings) != "empty":
-            pass
-        return
+        while True:
+            if process_one(settings) == "empty":
+                return
     running = True
     def stop(*_):
         nonlocal running

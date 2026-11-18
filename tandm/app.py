@@ -61,15 +61,18 @@ class Settings:
         self.ai_url = get("AI_URL", "http://127.0.0.1:1234").rstrip("/")
         self.ai_model = get("AI_MODEL", "local-model")
         self.ai_key = get("AI_KEY")
+        self.ai_remote_approved = get("AI_REMOTE_APPROVED", "false").lower() == "true"
         self.smtp_enabled = get("SMTP_ENABLED", "false").lower() == "true"
         self.smtp_host = get("SMTP_HOST")
         self.smtp_port = int(get("SMTP_PORT", "587"))
         self.smtp_user = get("SMTP_USER")
         self.smtp_password = get("SMTP_PASSWORD")
         self.smtp_from = get("SMTP_FROM")
-        if self.enable_ai and not (self.ai_url.startswith("https://") or
-                self.ai_url.startswith("http://127.0.0.1:") or self.ai_url.startswith("http://localhost:")):
+        ai_loopback = self.ai_url.startswith(("http://127.0.0.1:", "http://localhost:"))
+        if self.enable_ai and not (self.ai_url.startswith("https://") or ai_loopback):
             raise ValueError("AI_URL must be HTTPS or local loopback")
+        if self.enable_ai and not ai_loopback and not self.ai_remote_approved:
+            raise ValueError("Remote AI requires explicit TANDM_AI_REMOTE_APPROVED=true")
         if self.smtp_enabled and not all((self.smtp_host,self.smtp_user,self.smtp_password,self.smtp_from)):
             raise ValueError("SMTP configuration incomplete")
         if self.smtp_port not in (465, 587):
@@ -98,6 +101,10 @@ CREATE TABLE IF NOT EXISTS memberships (
  user_id INTEGER NOT NULL REFERENCES users(id),
  role TEXT NOT NULL CHECK (role IN ('admin','agent')),
  PRIMARY KEY (org_id,user_id)
+);
+CREATE TABLE IF NOT EXISTS org_policies (
+ org_id INTEGER PRIMARY KEY REFERENCES organizations(id),
+ agent_scope TEXT NOT NULL DEFAULT 'all' CHECK(agent_scope IN ('all','assigned'))
 );
 CREATE TABLE IF NOT EXISTS channels (
  id INTEGER PRIMARY KEY, org_id INTEGER NOT NULL REFERENCES organizations(id),
@@ -204,6 +211,7 @@ def init_db(settings: Settings) -> None:
         db.execute("PRAGMA user_version=2")
         db.execute("INSERT OR IGNORE INTO organizations(slug,name) VALUES (?,?)", (settings.org_slug, settings.org_name))
         org_id = db.execute("SELECT id FROM organizations WHERE slug=?", (settings.org_slug,)).fetchone()[0]
+        db.execute("INSERT OR IGNORE INTO org_policies(org_id,agent_scope) VALUES (?,'all')",(org_id,))
         for provider, business_id in (("facebook", settings.meta_page_id), ("instagram", settings.meta_ig_id)):
             if business_id:
                 db.execute("INSERT OR IGNORE INTO channels(org_id,provider,business_id) VALUES (?,?,?)", (org_id,provider,business_id))
@@ -254,7 +262,10 @@ def accessible_conversation(db: sqlite3.Connection, user_id: int, conversation_i
     if not conv:
         raise HTTPException(404, "Conversation not found")
     role = membership(db,user_id,conv["org_id"])
-    # Agents have team-wide read access; writes follow assignment policy.
+    if role == "agent":
+        policy = db.execute("SELECT agent_scope FROM org_policies WHERE org_id=?",(conv["org_id"],)).fetchone()
+        if policy and policy["agent_scope"] == "assigned" and conv["assignee_id"] not in (None,user_id):
+            raise HTTPException(403,"This conversation is assigned to another employee")
     return conv, role
 
 
@@ -293,6 +304,17 @@ class SendInput(StrictInput):
                 raise ValueError("Expected a version-4 UUID")
         except (ValueError, AttributeError) as exc:
             raise ValueError("Invalid request key") from exc
+        return value
+
+
+class OrgPolicyInput(StrictInput):
+    agent_scope: str
+
+    @field_validator("agent_scope")
+    @classmethod
+    def validate_scope(cls, value: str) -> str:
+        if value not in {"all", "assigned"}:
+            raise ValueError("Invalid employee access scope")
         return value
 
 
@@ -556,12 +578,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(422, "Invalid filter or search")
         with db_session(settings) as db:
             user = current_user(request,db)
-            membership(db,user["id"],org_id)
+            role = membership(db,user["id"],org_id)
+            policy = db.execute("SELECT agent_scope FROM org_policies WHERE org_id=?",(org_id,)).fetchone()
             sql = """SELECT c.id,ch.provider,c.customer_id,c.assignee_id,c.last_message_at,c.last_preview,
                u.name AS assignee_name,u.color AS assignee_color FROM conversations c
                JOIN channels ch ON ch.id=c.channel_id LEFT JOIN users u ON u.id=c.assignee_id
                WHERE ch.org_id=?"""
             args: list[Any] = [org_id]
+            if role == "agent" and policy and policy["agent_scope"] == "assigned":
+                sql += " AND (c.assignee_id IS NULL OR c.assignee_id=?)"
+                args.append(user["id"])
             if filter == "assigned":
                 sql += " AND c.assignee_id IS NOT NULL"
             elif filter == "unassigned":
@@ -731,6 +757,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     ON CONFLICT(org_id,title) DO UPDATE SET content=excluded.content""",(org_id,payload.title,payload.content))
                 audit(db,org_id,user["id"],"knowledge.saved",None)
         return {"ok":True}
+
+    @app.get("/api/org-settings")
+    async def org_settings(request: Request, org_id: int):
+        with db_session(settings) as db:
+            user = current_user(request,db)
+            role = membership(db,user["id"],org_id)
+            row = db.execute("SELECT agent_scope FROM org_policies WHERE org_id=?",(org_id,)).fetchone()
+            return {"agent_scope":row["agent_scope"] if row else "all", "can_edit":role=="admin"}
+
+    @app.post("/api/org-settings")
+    async def edit_org_settings(request: Request, org_id: int, payload: OrgPolicyInput):
+        with db_session(settings) as db:
+            with transaction(db):
+                admin = current_user(request,db)
+                csrf_guard(request,admin,settings)
+                if membership(db,admin["id"],org_id) != "admin":
+                    raise HTTPException(403,"Administrator required")
+                db.execute("""INSERT INTO org_policies(org_id,agent_scope) VALUES (?,?)
+                    ON CONFLICT(org_id) DO UPDATE SET agent_scope=excluded.agent_scope""",(org_id,payload.agent_scope))
+                audit(db,org_id,admin["id"],"org.policy_changed",None)
+        return {"agent_scope":payload.agent_scope}
 
     @app.get("/api/admin/overview")
     async def admin_overview(request: Request, org_id: int):
