@@ -11,7 +11,7 @@
 
 <p align="center">
   A developing web-based team inbox for Facebook Messenger and Instagram DMs, with assignments, internal collaboration, saved replies, administrator oversight, and optional locally hosted AI assistance.<br>
-  Developed by Ohana Tech Solutions; Island Craft Fairs is the first configured organization.
+  Developed by Ohana Tech Solutions
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
 
 <h2><img src="art/readme-icons/why.svg" width="24" height="24" alt=""> Why This Exists</h2>
 
-Managing customer conversations in separate Facebook and Instagram interfaces makes it harder for a team to coordinate replies, identify conversation owners, and review what happened. TanDM aims to bring those conversations into a shared workplace while retaining clear employee attribution and administrator oversight. Its initial Island Craft Fairs configuration combines operational collaboration with an optional, locally hosted AI drafting assistant; external integration and production readiness are still being verified.
+Managing customer conversations in separate Facebook and Instagram interfaces makes it harder for a team to coordinate replies, identify conversation owners, and review what happened. TanDM aims to bring those conversations into a shared workplace while retaining clear employee attribution and administrator oversight. 
 
 <table>
   <tr>
