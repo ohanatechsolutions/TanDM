@@ -1,7 +1,7 @@
 """TanDM web application: authenticated team inbox and signed Meta event ingestion.
 
 Local SQLite is authoritative for collaboration state. Meta remains authoritative
-for customer delivery. No outgoing customer messages are sent by this milestone.
+for customer delivery. Customer sends require explicit authenticated user action and are disabled by default.
 """
 from __future__ import annotations
 

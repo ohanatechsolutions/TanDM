@@ -43,6 +43,8 @@ node --check tandm/static/app.js
 python tests/browser_smoke.py
 ```
 
+An explicit, non-overwriting SQLite online backup tool is available via `python -m tandm.backup --source instance/tandm.sqlite3 --destination PATH_TO_NEW_BACKUP.sqlite3`; verify the result with `python -m tandm.backup --verify PATH_TO_NEW_BACKUP.sqlite3`. Create the protected destination folder first. See [Operations and recovery](docs/OPERATIONS.md) for safe restore drills and operational approval gates.
+
 Use no production customer data in tests. SQLite database defaults to `instance/tandm.sqlite3`, excluded from Git. Back up SQLite consistently before upgrades (`sqlite3.Connection.backup()` or SQLite online backup) and test restoring into an isolated instance; avoid copying WAL DB files while active. For rollback, stop app/worker and restore an approved database backup *and* matching source version. Real recovery drills are still required before launch.
 
 ## Architecture and privacy

@@ -1,6 +1,6 @@
 # TanDM — Project Status
 
-**Last updated:** 2026-11-18 (HST). **Repository:** `ohanatechsolutions/TanDM`. **Observed baseline main:** `077f7d056cc801173987a0ae88065d3fe7a6e009`. **Development artifact:** `feature/tandm-core-20261118` (inspect GitHub branch head for exact commit); local tests match the code changes queued for the branch. **Release:** NO-GO.
+**Last updated:** 2026-11-18 (HST). **Repository:** `ohanatechsolutions/TanDM`. **Observed baseline main:** `077f7d056cc801173987a0ae88065d3fe7a6e009`. **Development artifact:** Draft PR #1 on `feature/tandm-core-20261118`; check its latest head SHA for the recorded implementation. **Release:** NO-GO.
 
 | ID / phase | Status | Current truth / next gate |
 |---|---|---|
@@ -17,7 +17,7 @@
 | REQ-011 Admin audit | IN PROGRESS | API tested; browser review outstanding |
 | REQ-012 Security controls | IN PROGRESS | Key negatives covered; independent attack/penetration review NOT RUN |
 | REQ-013 UX/accessibility | IN PROGRESS | Responsive static UI implemented; Chromium navigation blocked by administrator restriction; keyboard/screen-reader UAT pending |
-| REQ-014 Backup/migrations/rollback | IN PROGRESS | Additive migration present; restore exercise outstanding |
+| REQ-014 Backup/migrations/rollback | IN PROGRESS | Additive migrations and safe SQLite online backup/verify CLI with tests; isolated manual restore, encrypted backup storage and production rollback rehearsal outstanding |
 | REQ-016 Org visibility policies | IN PROGRESS | Admin API/UI and access boundary tested; browser UX UAT outstanding |
 | REQ-015 Generic org onboarding | IN PROGRESS | Admin can create additional orgs; protected config maps new Meta channels/tokens; vendor authorization and general SaaS onboarding unverified |
 | Phase 00–02 discovery/design | IN PROGRESS | Initial blueprint drafted; owner validation/signoff pending |
@@ -25,7 +25,7 @@
 | Phase 04 implementation | IN PROGRESS | Core local slices coded, not end-to-end live verified |
 | Phase 05 QA/security/UAT | IN PROGRESS | Tests run locally; production services and accessibility outstanding |
 | Phase 06 release | BLOCKED | No approved deploy/domain/secrets/rollback rehearsal |
-| Phase 07 operations | NOT STARTED | Monitoring, data-retention approval and incident runbook pending |
+| Phase 07 operations | IN PROGRESS | Backup CLI and preliminary operations runbook written; monitoring, retention policy approval, alert exercise and incident tabletop pending |
 | Phase 08 web + AI + sync | IN PROGRESS | Web and AI tracks apply; platform security gates incomplete |
 | Phase 09 governance | IN PROGRESS | Decision, evidence and status records maintained here |
 
@@ -35,6 +35,6 @@
 
 **Applicability N/A:** desktop installer (web only); extension manifests/stores (not extension); mobile app store packaging (responsive web only); payments/billing (not in product).
 
-**Next independent action:** run isolated browser smoke checks, add migration/restore test, verify GitHub feature-branch commit and inspect remote files. Then test live services using explicit owner-owned test accounts, once separately approved.
+**Next independent action:** run browser smoke in an unrestricted local browser, complete isolated backup restore drill and verify live provider tests with authorized test accounts. Do not deploy before release gate.
 
-**2026-11-18 local evidence:** 25 automated tests passed; Chromium smoke attempted but blocked by runtime `ERR_BLOCKED_BY_ADMINISTRATOR`; static JS/Python checks passed; shared global `pip check` found unrelated moviepy/Pillow conflict. See `TEST_EVIDENCE.md`.
+**2026-11-18 local evidence:** 30 automated tests passed; Chromium smoke attempted but blocked by runtime `ERR_BLOCKED_BY_ADMINISTRATOR`; static JS/Python checks passed; shared global `pip check` found unrelated moviepy/Pillow conflict. See `TEST_EVIDENCE.md`.
