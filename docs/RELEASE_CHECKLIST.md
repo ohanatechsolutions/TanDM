@@ -15,3 +15,13 @@
 - [ ] Record product/security/operations human GO signoffs and explicit authorization before public deploy or live outbound messages.
 
 **N/A (reason):** Windows executable/installer, browser extension pack, mobile app store signing, payments; TanDM is an internal web app. Hosting is not free by assumption—owner must confirm permitted network and any provider costs. **No release artifact or public URL was produced.**
+
+## Windows x64 testing alpha gate (distinct from production GO/NO-GO)
+
+- [ ] Windows-hosted Actions suite and real Chromium browser smoke PASS (view run logs).
+- [ ] PyInstaller finishes and produces a genuine PE32+ x64 `TanDM.exe` with embedded browser assets.
+- [ ] `TanDM.exe --version` and `--self-test` both pass on Windows runner; SHA-256 attached.
+- [ ] Exact pre-release tag and asset verified via GitHub Releases API.
+- [ ] Independent Windows 11 clean-device run and owner acceptance (may follow pre-release publication; no production use before signoff).
+
+**Pre-release authorization:** user requested the specific Windows `.exe` pre-release and publishing, without authorizing live customer sends, deletion, paid services or production deployment. Code-signing requires separate publisher credentials not provided. Existing `N/A` desktop packaging statement above applies only to the prior web-only scope and is superseded for this alpha launcher.

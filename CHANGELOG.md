@@ -13,3 +13,8 @@
 
 ### 2026-11-18 — Operations slice
 - Added SQLite online backup/verification CLI that never overwrites an existing destination, with integrity and non-TanDM rejection checks. Added isolated operator runbook and automated CLI tests.
+
+### Windows pre-release candidate (in review)
+- Added x64 PyInstaller single-file test launcher with a loopback-only HTTP server, persistent per-user SQLite directory, and on-demand browser launch.
+- Added isolated packaged HTTP/asset/authorization smoke, PE/COFF architecture and SHA-256 validator, and CI Windows/Playwright prerelease gate.
+- No customer send, production deployment or external AI access was enabled by this packaging work.

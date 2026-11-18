@@ -1,0 +1,102 @@
+name: Windows prerelease verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    name: Windows x64 tests, binary and smoke
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            requirements-browser.txt
+      - name: Install audited prerelease build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt -r requirements-browser.txt pyinstaller==6.22.3
+          python -m pip check
+      - name: Verify app and launcher unit / integration tests
+        shell: pwsh
+        run: |
+          python -m pytest -q
+          python -m compileall -q tandm start_tandm.py scripts
+      - name: Run real browser UI smoke test (synthetic data only)
+        shell: pwsh
+        run: |
+          python -m playwright install chromium
+          python tests/browser_smoke.py
+      - name: Freeze Windows x64 local web-app launcher
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --console --noupx --name TanDM --add-data 'tandm/static:tandm/static' --collect-submodules uvicorn --collect-submodules anyio start_tandm.py
+      - name: Verify real PE64 image, packaged server and no-auth safeguards
+        shell: pwsh
+        run: |
+          python scripts/verify_pe.py dist/TanDM.exe --hash-file dist/TanDM.exe.sha256
+          & .\dist\TanDM.exe --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & .\dist\TanDM.exe --self-test
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Content dist/TanDM.exe.sha256
+      - name: Retain reviewed Windows executable and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: TanDM-Windows-x64-${{ github.sha }}
+          path: |
+            dist/TanDM.exe
+            dist/TanDM.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-prerelease:
+    name: Publish approved alpha executable to GitHub Releases
+    needs: windows-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified executable and checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: TanDM-Windows-x64-${{ github.sha }}
+          path: dist
+      - name: Verify transferred checksum
+        shell: pwsh
+        run: |
+          $parts = (Get-Content 'dist/TanDM.exe.sha256' -Raw).Trim() -split '\s+'
+          if ($parts.Count -ne 2 -or $parts[1] -ne 'TanDM.exe') { throw 'Invalid checksum manifest' }
+          $computed = (Get-FileHash 'dist/TanDM.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($computed -ne $parts[0].ToLowerInvariant()) { throw 'Transferred Windows executable hash mismatch' }
+      - name: Create immutable alpha pre-release and attach real executable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $tag = 'v0.1.0-alpha.1'
+          gh release view $tag --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refuse to overwrite reviewed executable" }
+          gh release create $tag dist/TanDM.exe dist/TanDM.exe.sha256 --target $env:GITHUB_SHA --title 'TanDM v0.1.0-alpha.1 — Windows local test build' --notes-file 'docs/WINDOWS_PRERELEASE.md' --prerelease --latest=false
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub prerelease creation failed' }
+          gh release view $tag --json url,tagName,isPrerelease,assets --jq '{url:.url,tag:.tagName,prerelease:.isPrerelease,assets:[.assets[].name]}'

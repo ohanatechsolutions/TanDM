@@ -27,3 +27,7 @@ Recorded by the coding assistant, 2026-11-18 HST. No live customer messages, ema
 
 Tests using synthetic data and mock service transports are *not* proof of production integration or full user-journey acceptance. Evidence paths: `tests/test_app.py`, `tests/test_workflows.py`, `tests/browser_smoke.py`, `tests/test_backup.py`. All source-file-only claims are limited to what was actually inspected and executed.
 
+
+
+| E-020 | REQ-017 Windows launcher source | `PYTHONPATH=. python -m pytest -q`; `python start_tandm.py --self-test`; `python -m compileall -q tandm start_tandm.py scripts/verify_pe.py`; `node --check tandm/static/app.js` | 35 automated tests PASS; local real loopback HTTP/JS/CSS/security-header/session test PASS; Python/JS syntax PASS | Linux container / Python 3.13.5; pre-Windows compilation | PASS (local only) |
+| E-021 | REQ-017 Windows artifact | GitHub hosted `windows-2025` job: PyInstaller executable, PE64 header, `.exe --self-test`, browser smoke, SHA-256, release | NOT RUN before workflow PR execution; check GitHub Actions run and linked artifact | Windows x64 | NOT RUN |

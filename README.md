@@ -52,3 +52,7 @@ Use no production customer data in tests. SQLite database defaults to `instance/
 The API and webpage are served from one FastAPI app. Storage uses SQLite for the first small team; browser live updates use authenticated server-sent events. Vendor adapters live in [`tandm/integrations.py`](tandm/integrations.py), with secure default-off egress. External customer data and identity tokens are confidential; protect process secrets, database, backups, transport and employee access. Meta messages are sent on the connected business identity; employee labels are only in TanDM's internal UI.
 
 For requirements, boundaries, risks, tests and milestones, read [`docs/BUILD_BLUEPRINT.md`](docs/BUILD_BLUEPRINT.md). MIT license retained from the existing repo. **Public repository source visibility is not permission to publish customer records or credentials.**
+
+## Windows x64 executable (pre-release testing only)
+
+A separate loopback-only Windows launcher is built via `.github/workflows/windows-prerelease.yml` and runs the existing web app in the default browser. No installer or remote multi-device hosting is implied. For the source launcher run `python start_tandm.py --self-test`; for a real Windows packaged alpha check GitHub Releases and follow [`docs/WINDOWS_PRERELEASE.md`](docs/WINDOWS_PRERELEASE.md). Production release remains **NO-GO** until the external provider, security, accessibility and deployment tests pass.

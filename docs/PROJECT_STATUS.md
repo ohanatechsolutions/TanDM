@@ -38,3 +38,10 @@
 **Next independent action:** run browser smoke in an unrestricted local browser, complete isolated backup restore drill and verify live provider tests with authorized test accounts. Do not deploy before release gate.
 
 **2026-11-18 local evidence:** 30 automated tests passed; live loopback Uvicorn HTTP smoke succeeded; Chromium smoke attempted but blocked by runtime `ERR_BLOCKED_BY_ADMINISTRATOR`; static JS/Python checks passed; shared global `pip check` found unrelated moviepy/Pillow conflict. See `TEST_EVIDENCE.md`.
+
+## Windows alpha request (2026-11-18)
+
+- **REQ-017 executable launcher** — IN PROGRESS. Local Python entrypoint tests and isolated real HTTP self-test pass; GitHub Windows runner PE smoke, installer compatibility, clean Windows verification and code signing NOT YET RUN. Target `v0.1.0-alpha.1`; GitHub release only if CI build and smoke pass.
+- Windows prerelease packaging is now **applicable** (previous desktop-installer N/A is superseded). Native Windows installer remains **N/A for this prerelease** because the owner requests a downloadable `.exe` executable, not specifically MSI installation.
+- No CI failures existed at audit time; CI/workflow configuration did not exist, so the new Windows workflow creates the first required CI gate.
+- The Windows executable is a localhost-only server wrapper; it does not fulfill the remote/phone hosted requirement. Production SaaS release remains NO-GO pending live providers, HTTPS, tenant review, security, browser accessibility and UAT.
