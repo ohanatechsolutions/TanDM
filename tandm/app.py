@@ -462,7 +462,8 @@ def verify_meta_signature(secret: str, body: bytes, signature: str) -> bool:
 
 
 def ingest_events(db: sqlite3.Connection, payload: dict[str, Any]) -> int:
-    provider = {"page": "facebook", "instagram": "instagram"}.get(payload.get("object"))
+    object_type = payload.get("object")
+    provider = {"page": "facebook", "instagram": "instagram"}.get(object_type) if isinstance(object_type, str) else None
     if not provider or not isinstance(payload.get("entry"), list):
         raise ValueError("Unexpected Meta event type")
     if len(payload["entry"]) > 100:
