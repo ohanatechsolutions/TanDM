@@ -7,6 +7,7 @@
 - Patched PyJWT from 2.13.0 to 2.15.1 to address published JWT security advisories.
 - Updated FastAPI and pinned a patched Starlette dependency.
 - Added a dependency vulnerability gate and explicit browser JavaScript syntax check to Windows CI.
+- Worked around GitHub Actions artifact storage exhaustion by independently rebuilding and self-testing the release executable in the publisher job, with no Actions artifact upload.
 - Fixed immutable release handling: later changes cannot overwrite an existing version tag; a new VERSION is required.
 - Improved .gitignore coverage for local build, test and audit output.
 - This release remains a **localhost test launcher only**, not an approved production messaging system.
@@ -30,6 +31,6 @@
 
 ## Verification required to publish this pre-release
 
-The Windows runner executes a real Playwright Chromium UI smoke test against synthetic data, Python unit/integration tests, then verifies the built Windows PE x64 header and runs `TanDM.exe --self-test` against its *bundled* server/JS/CSS. Its SHA-256 is attached. If any of these checks fail, the workflow must **not publish** a release.
+The Windows runner executes a real Playwright Chromium UI smoke test against synthetic data, Python unit/integration tests, then verifies the built Windows PE x64 header and runs `TanDM.exe --self-test` against its *bundled* server/JS/CSS. The separate main-branch publisher rebuilds from the exact commit, repeats PE and bundled-server checks, and attaches that release executable and its SHA-256 directly to GitHub Releases (not Actions artifact storage). If any of these checks fail, the workflow must **not publish** a release.
 
 **Release owner approval authorizes only this clearly labeled alpha for testing, not real client messaging or a production deployment.**
