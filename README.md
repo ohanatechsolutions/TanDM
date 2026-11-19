@@ -132,6 +132,9 @@ For a scheduled one-shot execution, use `python -m tandm.worker`. No emails are 
 
 ```bash
 python -m pytest -q
+# Optional dependency security audit (pip-audit==2.10.1):
+python -m pip install pip-audit==2.10.1
+python -m pip_audit -r requirements.txt
 python -m compileall -q tandm
 node --check tandm/static/app.js
 # Optional, requires Playwright and Chromium:
@@ -149,7 +152,7 @@ Never copy a live WAL database's files as a substitute for an SQLite online back
 
 ### Windows x64 alpha launcher
 
-The separate [Windows prerelease guide](docs/WINDOWS_PRERELEASE.md) explains the **loopback-only**, browser-opening `TanDM.exe` alpha workflow and checksum verification if a real GitHub prerelease artifact is available. It is **not** an installer, signed production build or remotely hosted service. The source launcher supports:
+The separate [Windows prerelease guide](docs/WINDOWS_PRERELEASE.md) explains the **loopback-only**, browser-opening `TanDM.exe` alpha workflow and checksum verification when a verified GitHub prerelease artifact is available. It is **not** an installer, signed production build or remotely hosted service. An alpha.1 artifact exists but predates the alpha.2 security updates; do not mistake it for the patched alpha.2 candidate. An alpha.2 release must be tied to a passing Windows workflow and its exact source commit. The source launcher supports:
 
 ```bash
 python start_tandm.py --self-test
