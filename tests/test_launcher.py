@@ -13,7 +13,7 @@ def test_launcher_version_without_configuration():
     run = subprocess.run([sys.executable, str(ROOT / "start_tandm.py"), "--version"],
                          cwd=ROOT, capture_output=True, text=True, timeout=12, check=False)
     assert run.returncode == 0, run.stderr
-    assert "0.1.0-alpha.1" in run.stdout
+    assert "0.1.0-alpha.2" in run.stdout
 
 
 def test_launcher_self_test_with_isolated_database(tmp_path):

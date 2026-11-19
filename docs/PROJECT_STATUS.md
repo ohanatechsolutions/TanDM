@@ -1,6 +1,6 @@
 # TanDM — Project Status
 
-**Last updated:** 2026-11-18 (HST). **Repository:** `ohanatechsolutions/TanDM`. **Observed baseline main:** `077f7d056cc801173987a0ae88065d3fe7a6e009`. **Development artifact:** Draft PR #1 on `feature/tandm-core-20261118`; check its latest head SHA for the recorded implementation. **Release:** NO-GO.
+**Last updated:** 2026-11-18 (HST). **Repository:** `ohanatechsolutions/TanDM`. **Observed main at remediation start:** `0518c8e1a7d81e07096df92104bee3314a503f9c`. **Development artifact:** PR #1 merged at `07743327e8c1e95f5727e065527291c6d1fc443d`; alpha.2 security/CI changes are in `fix/alpha2-security-release-gates-20261118` pending verification. **Production release:** NO-GO.
 
 | ID / phase | Status | Current truth / next gate |
 |---|---|---|
@@ -46,4 +46,6 @@
 - No CI failures existed at audit time; CI/workflow configuration did not exist, so the new Windows workflow creates the first required CI gate.
 - The Windows executable is a localhost-only server wrapper; it does not fulfill the remote/phone hosted requirement. Production SaaS release remains NO-GO pending live providers, HTTPS, tenant review, security, browser accessibility and UAT.
 
-**Windows CI defect remediation (2026-11-18):** Initial PR run `44388350586` exposed unclosed SQLite connections in backup and browser test; async pytest dependencies were incomplete. Connection cleanup and `pytest-asyncio` pin added; Windows CI script now explicitly propagates each command's exit code. **NOT VERIFIED** on Windows until a new run passes.
+**Prior Windows CI defect remediation (2026-11-18):** Initial PR run `44388350586` exposed unclosed SQLite connections in backup and browser test; async pytest dependencies were incomplete. Connection cleanup and `pytest-asyncio` pin added; Windows CI script now explicitly propagates each command's exit code. **NOT VERIFIED** on Windows until a new run passes.
+
+**2026-11-18 current alpha status (independently inspected):** PR #1 is merged. GitHub pre-release `v0.1.0-alpha.1` and genuine `TanDM.exe` plus SHA-256 manifest exist at merged commit `07743327e8c1e95f5727e065527291c6d1fc443d`. The latest inspected Windows job succeeded, while its publication job failed solely because the workflow attempted to recreate the immutable alpha.1 release. A versioned alpha.2 fix branch patches `PyJWT` and `FastAPI`/`Starlette`, adds CI dependency scanning, and corrects immutable release handling; its CI result and alpha.2 artifact are **NOT YET VERIFIED**. Owner Windows testing and real-provider authorizations remain outstanding.
