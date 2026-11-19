@@ -3,3 +3,7 @@ starlette==1.8.0
 uvicorn==0.48.0
 httpx==0.28.1
 PyJWT[crypto]==2.15.1
+# Security floors for transitively resolved HTTP dependencies.
+anyio>=4.14.2
+certifi>=2026.10.19
+idna>=3.15
