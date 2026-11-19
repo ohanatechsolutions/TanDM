@@ -127,7 +127,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           # Each version is immutable: a later main push must not overwrite a previously verified build.
-          $versionMatch = Select-String -Path 'start_tandm.py' -Pattern '^VERSION = "([0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+)"
+          $versionMatch = Select-String -Path 'start_tandm.py' -Pattern 'VERSION = "([0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+)"'
           if (-not $versionMatch) { throw 'Missing or invalid launcher prerelease version' }
           $version = $versionMatch.Matches[0].Groups[1].Value
           $tag = "v$version"
