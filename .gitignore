@@ -12,3 +12,17 @@ instance/
 .coverage
 htmlcov/
 dist/
+# Local build, packaging, audit, and editor output
+build/
+*.spec
+*.log
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+coverage.xml
+*.egg-info/
+*.whl
+.idea/
+.vscode/
+.DS_Store
