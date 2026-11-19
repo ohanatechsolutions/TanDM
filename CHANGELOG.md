@@ -18,6 +18,7 @@
 - Upgraded vulnerable PyJWT 2.13.0 to 2.15.1 and FastAPI/Starlette to patched versions; required regression and vulnerability checks are part of the build gate.
 - Added a pinned pip-audit check and JavaScript syntax check in Windows CI.
 - Made prerelease publishing version-aware and immutable; existing tags are never overwritten.
+- Changed the release job to rebuild and verify directly, avoiding the exhausted Actions artifact storage quota without deleting user artifacts.
 - Expanded packaging, cache, local logs and IDE exclusions.
 - Preserved disabled-by-default customer sending and AI integrations.
 - No full production readiness or external provider approval is implied.
