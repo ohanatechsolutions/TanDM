@@ -17,7 +17,7 @@ import webbrowser
 from pathlib import Path
 from unittest.mock import patch
 
-VERSION = "0.1.0-alpha.1"
+VERSION = "0.1.0-alpha.2"
 
 
 def _user_database() -> Path:
