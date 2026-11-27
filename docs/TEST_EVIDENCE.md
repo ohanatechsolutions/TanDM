@@ -11,7 +11,7 @@ Recorded by the coding assistant, 2026-11-18 HST. No live customer messages, ema
 | E-005 | REQ-001 | Live Google login with approved OAuth client, MFA, session lifecycle | NOT RUN — missing external configuration | — | BLOCKED |
 | E-006 | REQ-002/007 | Live Meta app review permissions and sandbox inbound/outbound send | NOT RUN — no authorized Meta test app tokens | — | BLOCKED |
 | E-007 | REQ-009 | Live SMTP assignment notice | NOT RUN — no SMTP authorization | — | BLOCKED |
-| E-008 | REQ-010 | OTS Jarvis NUC inference and prompt-injection exercise | NOT RUN — no local Jarvis endpoint | — | BLOCKED |
+| E-008 | REQ-010 | O.T.I.S. NUC inference and prompt-injection exercise | NOT RUN — no local O.T.I.S. endpoint | — | BLOCKED |
 | E-009 | REQ-013 | `python tests/browser_smoke.py` (isolated local uvicorn + Chromium) | BLOCKED by browser policy: `net::ERR_BLOCKED_BY_ADMINISTRATOR` while opening `http://127.0.0.1:<ephemeral-port>/`; test not executed | Chromium / Playwright 1.57.0 | BLOCKED |
 | E-010 | REQ-014 | `pytest -q tests/test_auth_migration.py` additive v1 schema migration and SQLite online-backup integrity | PASS: tests included in the full 30-case suite; staging restore and power-failure rehearsal remain NOT RUN | Python 3.13 / temp SQLite | PARTIAL PASS |
 | E-011 | Release | HTTPS deployment, independent clean install, rollback, threat review, owner signoff | NOT RUN — release not authorized | — | BLOCKED |
@@ -33,3 +33,7 @@ Tests using synthetic data and mock service transports are *not* proof of produc
 | E-021 | REQ-017 Windows artifact | GitHub hosted `windows-2025` job: PyInstaller executable, PE64 header, `.exe --self-test`, browser smoke, SHA-256, release | NOT RUN before workflow PR execution; check GitHub Actions run and linked artifact | Windows x64 | NOT RUN |
 
 | E-022 | REQ-014/017 first Windows CI | [Windows PR run 44388350586](https://github.com/ohanatechsolutions/TanDM/actions/runs/44388350586): pytest and Playwright | FAIL: 6 pytest failures (4 SQLite file handle locks, 2 missing pytest-asyncio), browser interactions passed but cleanup locked test database. No binary produced. | Windows 2025, Python 3.13.17 | FAIL — changes applied on feature branch, awaiting rerun |
+
+## O.T.I.S. identity alignment — OMNI-ARCH-02
+
+Owner decision OMNI-ARCH-02 (2026-11-27 HST): O.T.I.S. (Ohana Technology Intelligence System), developed by Ohana Tech Solutions, is the sole AI assistant identity powering TanDM. TanDM remains a separate communications application. No separate assistant or model installation is required. Preserve read-only summaries, drafts, workflow suggestions, approved knowledge, assignments, saved replies, explicit human sending and audit. Existing adapter remains OpenAI-compatible and disabled by default. Actual OMNICORE/Jan connection, scoped context isolation and authorization tests remain pending. No direct cloud delegation: any future external AI must use the independently enforced OMNICORE Privacy Gateway after HYB-01–06 approval. Existing remote HTTPS configuration is not authorization to bypass that policy; keep remote AI disabled pending integration. Added a synthetic adapter contract assertion for the sole identity, retained read-only and untrusted-content instructions, and absence of tools. Test execution NOT RUN in this connector session; live integration NOT RUN.

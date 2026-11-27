@@ -13,7 +13,7 @@
 | REQ-007 Outbound messages | BLOCKED | Code + adapter tests exist; real Meta app access/scopes/window required for verification |
 | REQ-008 Team/color identification | IN PROGRESS | Team roster/revoke and messages show employee; real login/UAT outstanding |
 | REQ-009 Email notifications | BLOCKED | Queue/worker contract tested; SMTP server and explicit enablement absent |
-| REQ-010 Jarvis AI | BLOCKED | Local read-only API adapter tested synthetically; actual Jarvis model/endpoint not verified |
+| REQ-010 O.T.I.S. AI | BLOCKED | Local read-only API adapter tested synthetically; actual O.T.I.S. model/endpoint not verified |
 | REQ-011 Admin audit | IN PROGRESS | API tested; browser review outstanding |
 | REQ-012 Security controls | IN PROGRESS | Key negatives covered; independent attack/penetration review NOT RUN |
 | REQ-013 UX/accessibility | IN PROGRESS | Responsive static UI implemented; Chromium navigation blocked by administrator restriction; keyboard/screen-reader UAT pending |
@@ -31,7 +31,7 @@
 
 **Provisional decisions:** Python/FastAPI and SQLite for small self-hosted teams on one local node; client JavaScript + SSE; admin/agent RBAC. Personal Google accounts allowed only on roster. Meta outbound and AI egress default OFF. For product direction, first deployment ICF; later team-wide multi-org configurability is in latest product description. Resolve future commercial/multi-tenant rollout with product owner; do not automatically expose multiple clients on this one installation.
 
-**Critical blockers / owner actions:** real Meta App setup and permissions; Google OAuth client and callback origin; host/TLS/reachability; local Jarvis endpoint/model contract; protected Meta/SMTP secrets; authorized external message test; final privacy/retention decisions and security/release approvals. No paid hosting, public deployment or customer data operations authorized.
+**Critical blockers / owner actions:** real Meta App setup and permissions; Google OAuth client and callback origin; host/TLS/reachability; local O.T.I.S. endpoint/model contract; protected Meta/SMTP secrets; authorized external message test; final privacy/retention decisions and security/release approvals. No paid hosting, public deployment or customer data operations authorized.
 
 **Applicability N/A:** desktop installer (web only); extension manifests/stores (not extension); mobile app store packaging (responsive web only); payments/billing (not in product).
 
@@ -49,3 +49,7 @@
 **Prior Windows CI defect remediation (2026-11-18):** Initial PR run `44388350586` exposed unclosed SQLite connections in backup and browser test; async pytest dependencies were incomplete. Connection cleanup and `pytest-asyncio` pin added; Windows CI script now explicitly propagates each command's exit code. **NOT VERIFIED** on Windows until a new run passes.
 
 **2026-11-18 current alpha status (independently inspected):** PR #1 is merged. GitHub pre-release `v0.1.0-alpha.1` and genuine `TanDM.exe` plus SHA-256 manifest exist at merged commit `07743327e8c1e95f5727e065527291c6d1fc443d`. The latest inspected Windows job succeeded, while its publication job failed solely because the workflow attempted to recreate the immutable alpha.1 release. A versioned alpha.2 fix branch patches `PyJWT` and `FastAPI`/`Starlette`, adds CI dependency scanning, and corrects immutable release handling; its CI result and alpha.2 artifact are **NOT YET VERIFIED**. Owner Windows testing and real-provider authorizations remain outstanding.
+
+## O.T.I.S. identity alignment — OMNI-ARCH-02
+
+Owner decision OMNI-ARCH-02 (2026-11-27 HST): O.T.I.S. (Ohana Technology Intelligence System), developed by Ohana Tech Solutions, is the sole AI assistant identity powering TanDM. TanDM remains a separate communications application. No separate assistant or model installation is required. Preserve read-only summaries, drafts, workflow suggestions, approved knowledge, assignments, saved replies, explicit human sending and audit. Existing adapter remains OpenAI-compatible and disabled by default. Actual OMNICORE/Jan connection, scoped context isolation and authorization tests remain pending. No direct cloud delegation: any future external AI must use the independently enforced OMNICORE Privacy Gateway after HYB-01–06 approval. Existing remote HTTPS configuration is not authorization to bypass that policy; keep remote AI disabled pending integration. REQ-010 remains BLOCKED for actual integration; no release or completion percentage advanced.

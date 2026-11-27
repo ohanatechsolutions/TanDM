@@ -73,7 +73,7 @@ def self_test() -> int:
                 "TANDM_ENABLE_AI": "false",
                 "TANDM_SMTP_ENABLED": "false",
             })
-            # No real Google/Meta/SMTP/Jarvis credentials or customer data.
+            # No real Google/Meta/SMTP/O.T.I.S. credentials or customer data.
             with patch.dict(os.environ, fake_env):
                 from tandm.app import create_app, Settings
                 import uvicorn

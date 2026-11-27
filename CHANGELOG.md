@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-11-27 HST
+
+- OMNI-ARCH-02 / REQ-010: O.T.I.S. is the sole AI identity powering TanDM; updated panel label, scoped read-only system prompt and contract test. Separate assistant setup N/A; real inference integration remains unverified. No deployment or live connections enabled.
+
 ## Unreleased — 2026-11-18
 
 - Built initial FastAPI/SQLite TanDM web workspace with verified-webhook ingestion, approved Google roster, assignments, internal notes, saved replies and role-controlled admin area.
