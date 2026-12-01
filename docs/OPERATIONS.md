@@ -34,7 +34,7 @@ Production restore requires explicit owner authorization: stop application and w
 
 ## Health and incident response
 
-- `/health` exposes service liveness but does not prove Meta, SMTP or Jarvis health. Monitor webhook delivery failures, age of unprocessed assignment emails, SQLite disk usage and application errors without logging customer-message content or raw tokens.
+- `/health` exposes service liveness but does not prove Meta, SMTP or O.T.I.S. health. Monitor webhook delivery failures, age of unprocessed assignment emails, SQLite disk usage and application errors without logging customer-message content or raw tokens.
 - If a token is exposed: disable sending/AI/email as appropriate, revoke the provider token, rotate credentials, evaluate data access and reinstate only after security review.
 - If Meta delivery becomes uncertain: stop retrying the same message manually, reconcile outbound state with Meta, then decide on any resend. The database log is not proof of delivery.
 - If the backup check fails or disk is full: stop automated backup attempts, protect the last known good backup, inspect disk and error cause, then rerun and verify. Never delete backups automatically to make room without a documented retention approval.
@@ -42,3 +42,7 @@ Production restore requires explicit owner authorization: stop application and w
 ## Approvals required before initial live use
 
 Confirmed Meta app scopes and callback/webhook subscriptions; verified Google OAuth client and employee roster; trusted HTTPS origin and reverse proxy; protected secrets; approved AI data handling; approved external message/email test scope; completed browser accessibility and security QA; tested data restore and rollback; production operator and incident contact; owner release signoff. Until then the release gate is **NO-GO**.
+
+## O.T.I.S. identity alignment — OMNI-ARCH-02
+
+Owner decision OMNI-ARCH-02 (2026-11-27 HST): O.T.I.S. (Ohana Technology Intelligence System), developed by Ohana Tech Solutions, is the sole AI assistant identity powering TanDM. TanDM remains a separate communications application. No separate assistant or model installation is required. Preserve read-only summaries, drafts, workflow suggestions, approved knowledge, assignments, saved replies, explicit human sending and audit. Existing adapter remains OpenAI-compatible and disabled by default. Actual OMNICORE/Jan connection, scoped context isolation and authorization tests remain pending. No direct cloud delegation: any future external AI must use the independently enforced OMNICORE Privacy Gateway after HYB-01–06 approval. Existing remote HTTPS configuration is not authorization to bypass that policy; keep remote AI disabled pending integration.

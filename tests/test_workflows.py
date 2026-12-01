@@ -163,6 +163,12 @@ async def test_local_ai_contract_without_network():
         result=await ask_local_ai('http://127.0.0.1:1234','','model','draft','Customer: where?','10 AM',client)
     assert result=='Ask for the event date.'
     assert observed[0]['messages'][0]['role']=='system'
+    system_prompt = observed[0]['messages'][0]['content']
+    assert 'O.T.I.S. (Ohana Tech Intelligence System)' in system_prompt
+    assert 'read-only assistant' in system_prompt
+    assert 'untrusted data' in system_prompt
+    assert 'Do not claim to have sent a message' in system_prompt
+    assert 'tools' not in observed[0]
     assert observed[0]['max_tokens']==500
     assert '10 AM' in observed[0]['messages'][1]['content']
 

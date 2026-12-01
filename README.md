@@ -22,7 +22,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Not production-ready.** TanDM has no verified production deployment. Live Meta messaging, Google sign-in, Jarvis, SMTP, browser acceptance and security/recovery checks require additional verification. Customer sending and AI are disabled by default. Follow the [live project status](docs/PROJECT_STATUS.md) and [release gates](docs/RELEASE_CHECKLIST.md).
+> **Not production-ready.** TanDM has no verified production deployment. Live Meta messaging, Google sign-in, O.T.I.S., SMTP, browser acceptance and security/recovery checks require additional verification. Customer sending and AI are disabled by default. Follow the [live project status](docs/PROJECT_STATUS.md) and [release gates](docs/RELEASE_CHECKLIST.md).
 
 ---
 
@@ -74,7 +74,7 @@ Managing customer conversations in separate Facebook and Instagram interfaces ma
 | API and validation | **Pydantic · HTTPX · PyJWT** | Request validation, bounded HTTP integrations and identity-token verification |
 | Social channels | **Meta Graph APIs / Webhooks** | Facebook Messenger and Instagram integration (live permissions and delivery unverified) |
 | Identity | **Google OpenID Connect** | Roster-gated sign-in (live OAuth verification outstanding) |
-| AI (optional) | **Local OpenAI-compatible model endpoint** | Read-only summaries and reply drafts; no specific Jarvis model verified |
+| AI (optional) | **Local OpenAI-compatible model endpoint** | Read-only summaries and reply drafts; no specific O.T.I.S. model verified |
 | Notifications (optional) | **SMTP over TLS · Python worker** | Explicitly enabled assignment email outbox |
 | Testing | **pytest · pytest-asyncio** | Automated backend/contract testing; independent live and browser gates remain open |
 
@@ -118,7 +118,7 @@ Use the variable names in [`.env.example`](.env.example); store real secrets in 
 
 1. **Meta:** Configure a reviewed Meta app, appropriate permissions, page/Instagram business IDs, app secret and verification token, and webhook `<TANDM_ORIGIN>/webhooks/meta`. Facebook Page and Instagram Login tokens are separate. Provider business verification, messaging windows and routing rules still apply.
 2. **Customer replies:** Only after authorized sandbox testing, configure protected channel tokens and opt in with `TANDM_ENABLE_SENDING=true`. Sending is always a human-confirmed action; do not blindly retry uncertain sends.
-3. **Local Jarvis / AI:** Configure `TANDM_AI_URL`, `TANDM_AI_MODEL` and (if needed) `TANDM_AI_KEY`; then opt in with `TANDM_ENABLE_AI=true`. The endpoint must implement `/v1/chat/completions`. Non-loopback remote HTTPS AI also requires `TANDM_AI_REMOTE_APPROVED=true` and an approved data-handling decision. AI remains read-only.
+3. **Local O.T.I.S. / AI:** Configure `TANDM_AI_URL`, `TANDM_AI_MODEL` and (if needed) `TANDM_AI_KEY`; then opt in with `TANDM_ENABLE_AI=true`. The endpoint must implement `/v1/chat/completions`. Non-loopback remote HTTPS AI also requires `TANDM_AI_REMOTE_APPROVED=true` and an approved data-handling decision. AI remains read-only.
 4. **Other organizations:** An administrator can create an organization in **Team access**. Operators may bind its existing Meta accounts through `TANDM_META_CHANNEL_BINDINGS`, a JSON array of `org_slug`, `provider`, `business_id` and `token_env`. Each `token_env` names a separate protected `TANDM_CHANNEL_TOKEN_*` environment variable. Restart after changing bindings. This does **not** provide public signup or automatic Meta authorization.
 5. **Assignment notifications:** Configure the `TANDM_SMTP_*` environment settings, enable `TANDM_SMTP_ENABLED=true`, and explicitly run a worker under a supervisor:
 
@@ -176,7 +176,7 @@ The following items are **open verification or release gates**, not promises of 
 - [ ] **Meta inbox:** Verify Facebook and Instagram signed webhook delivery with approved live test accounts.
 - [ ] **Human replies:** Complete Meta permission review and safe, idempotent outbound delivery tests.
 - [ ] **Team workflows:** Complete real browser testing for assignments, notes, saved replies, filters, access policy and audit.
-- [ ] **Optional integrations:** Verify assignment SMTP worker and actual local Jarvis endpoint using nonproduction data.
+- [ ] **Optional integrations:** Verify assignment SMTP worker and actual local O.T.I.S. endpoint using nonproduction data.
 - [ ] **Security and accessibility:** Complete independent review, cross-role negative tests, keyboard/screen-reader and responsive UAT.
 - [ ] **Reliability:** Verify concurrency targets, protected backup restoration, recovery procedures and rollback rehearsal.
 - [ ] **Windows alpha:** Confirm the GitHub Windows build, actual PE artifact and independent clean-machine checks.
@@ -195,3 +195,7 @@ TanDM uses open-source components identified in its [pinned dependency files](re
 <p align="center">
   <sub>Developed by <b>Ohana Tech Solutions</b>.</sub>
 </p>
+
+## O.T.I.S. identity alignment — OMNI-ARCH-02
+
+Owner decision OMNI-ARCH-02 (2026-11-27 HST): O.T.I.S. (Ohana Technology Intelligence System), developed by Ohana Tech Solutions, is the sole AI assistant identity powering TanDM. TanDM remains a separate communications application. No separate assistant or model installation is required. Preserve read-only summaries, drafts, workflow suggestions, approved knowledge, assignments, saved replies, explicit human sending and audit. Existing adapter remains OpenAI-compatible and disabled by default. Actual OMNICORE/Jan connection, scoped context isolation and authorization tests remain pending. No direct cloud delegation: any future external AI must use the independently enforced OMNICORE Privacy Gateway after HYB-01–06 approval. Existing remote HTTPS configuration is not authorization to bypass that policy; keep remote AI disabled pending integration.
